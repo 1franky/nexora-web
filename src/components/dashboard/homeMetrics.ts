@@ -107,3 +107,16 @@ export function upcomingFromScheduledCharges(charges: readonly ScheduledChargeLi
       : [],
   )
 }
+
+export type DayPart = 'morning' | 'afternoon' | 'night'
+
+// Mismos umbrales que HomeStats.kt (nexora-android).
+const MORNING_START = 5
+const AFTERNOON_START = 12
+const NIGHT_START = 19
+
+/** "Buenos días" de 5 a 11, "Buenas tardes" de 12 a 18 y "Buenas noches" el resto. */
+export function dayPartOf(hour: number): DayPart {
+  if (hour >= MORNING_START && hour < AFTERNOON_START) return 'morning'
+  return hour >= AFTERNOON_START && hour < NIGHT_START ? 'afternoon' : 'night'
+}
