@@ -30,6 +30,9 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import GridViewIcon from '@mui/icons-material/GridView'
 import { useAuth } from '../auth/AuthContext'
 import { listNotifications } from '../api/notificationsApi'
+import { listAccounts } from '../api/accountsApi'
+import Fab from '../components/ui/Fab'
+import TransactionFormDialog from '../components/transactions/TransactionFormDialog'
 import FloatingBottomNav, { type BottomNavItem } from '../components/ui/FloatingBottomNav'
 import { layout } from '../theme/tokens'
 import ThemeModeSwitch from './ThemeModeSwitch'
@@ -98,6 +101,9 @@ export default function AppLayout() {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
   const { pathname } = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  const [newMovementOpen, setNewMovementOpen] = useState(false)
+  // Solo se piden al abrir el diálogo del FAB; misma queryKey que Cuentas/Movimientos.
+  const { data: accounts = [] } = useQuery({ queryKey: ['accounts'], queryFn: listAccounts, enabled: newMovementOpen })
 
   // Compartida con NotificationsPage (misma queryKey): entrar a esa página
   // no dispara una segunda consulta, solo reusa/actualiza este mismo caché.
@@ -174,6 +180,13 @@ export default function AppLayout() {
           <Outlet />
         </Box>
       </Box>
+
+      <Fab aria-label={t('ui.newMovement')} onClick={() => setNewMovementOpen(true)} />
+      <TransactionFormDialog
+        open={newMovementOpen}
+        accounts={accounts.filter((account) => account.status === 'ACTIVE')}
+        onClose={() => setNewMovementOpen(false)}
+      />
     </Box>
   )
 }
