@@ -35,6 +35,13 @@ describe('formatMoney', () => {
     assert.equal(formatMoney(1.999), '$2')
   })
 
+  test('redondea la mitad hacia arriba sobre el número escrito, igual que Android', () => {
+    // Mismos casos que FormattersTest.kt (BigDecimal.valueOf, HALF_UP).
+    assert.equal(formatMoney(1.005), '$1.01')
+    assert.equal(formatMoney(1.225), '$1.23')
+    assert.equal(formatMoney(2.675), '$2.68')
+  })
+
   test('respeta la moneda pedida', () => {
     assert.match(formatMoney(10, 'USD'), /^USD\s10$/)
     assert.match(formatMoney(10.5, 'USD'), /^USD\s10\.50$/)

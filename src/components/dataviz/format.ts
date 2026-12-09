@@ -92,6 +92,9 @@ function moneyFormatter(currency: string, decimals: 0 | 2): Intl.NumberFormat {
  * ruido de punto flotante (0.1 + 0.2, 1.999) no decida.
  */
 export function formatMoney(value: number, currency = 'MXN'): string {
-  const hasCents = Math.round(Math.abs(value) * 100) % 100 !== 0
-  return moneyFormatter(currency, hasCents ? 2 : 0).format(value)
+  // Se decide con el mismo redondeo de Intl (sobre el número escrito, mitad hacia arriba):
+  // multiplicar por 100 arrastra el error binario (1.005 * 100 = 100.4999…).
+  const withCents = moneyFormatter(currency, 2).formatToParts(value)
+  const cents = withCents.find((part) => part.type === 'fraction')?.value
+  return cents === '00' ? moneyFormatter(currency, 0).format(value) : withCents.map((part) => part.value).join('')
 }
