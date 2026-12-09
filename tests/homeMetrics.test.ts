@@ -55,15 +55,18 @@ describe('spendingSummary', () => {
       TODAY,
       DECEMBER,
     )
-    assert.deepEqual(summary, { today: 0, week: 0, month: 0, monthCount: 0, dailyAverage: 0 })
+    assert.deepEqual(summary, { today: 0, week: 0, month: 0, monthCount: 0, elapsedDays: 3, dailyAverage: 0 })
   })
 
   test('promedio diario del mes en curso: entre los días transcurridos, hoy incluido', () => {
-    assert.equal(spendingSummary(movements, TODAY, DECEMBER).dailyAverage, 650 / 3)
+    const summary = spendingSummary(movements, TODAY, DECEMBER)
+    assert.equal(summary.elapsedDays, 3)
+    assert.equal(summary.dailyAverage, 650 / 3)
   })
 
   test('promedio diario de un mes pasado: entre todos sus días', () => {
     const summary = spendingSummary([tx('2026-11-10', 300), tx('2026-11-30', 600)], TODAY, { year: 2026, month: 11 })
+    assert.equal(summary.elapsedDays, 30)
     assert.equal(summary.dailyAverage, 900 / 30)
     assert.equal(summary.monthCount, 2)
   })
@@ -73,7 +76,9 @@ describe('spendingSummary', () => {
   })
 
   test('un mes futuro no tiene promedio', () => {
-    assert.equal(spendingSummary([tx('2027-01-05', 100)], TODAY, { year: 2027, month: 1 }).dailyAverage, 0)
+    const summary = spendingSummary([tx('2027-01-05', 100)], TODAY, { year: 2027, month: 1 })
+    assert.equal(summary.elapsedDays, 0)
+    assert.equal(summary.dailyAverage, 0)
   })
 
   test('acepta fechas con hora', () => {

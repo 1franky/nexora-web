@@ -22,6 +22,8 @@ export interface SpendingSummary {
   week: number
   month: number
   monthCount: number
+  /** Días que cuentan para el promedio (transcurridos del mes). */
+  elapsedDays: number
   dailyAverage: number
 }
 
@@ -55,6 +57,7 @@ export function spendingSummary(movements: readonly MovementLike[], today: strin
     week: sum(spending.filter((item) => item.day >= weekStart && item.day <= today).map((item) => item.amount)),
     month: monthTotal,
     monthCount: inMonth.length,
+    elapsedDays: days,
     dailyAverage: days > 0 ? monthTotal / days : 0,
   }
 }
