@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { formatMoney } from '../dataviz/format'
+import { donutArcs } from './donut'
 
 export interface DonutSegment {
   key: string
@@ -28,14 +29,12 @@ const GAP = 3
  * donde se leen nombres y cifras; la dona da la proporción de un vistazo).
  */
 export default function SpendingDonut({ segments, total, totalLabel }: SpendingDonutProps) {
-  const gap = segments.length > 1 ? GAP : 0
-  let offset = 0
-  const arcs = segments.map((segment) => {
-    const length = (segment.amount / total) * CIRCUMFERENCE
-    const arc = { ...segment, dash: Math.max(length - gap, 0.5), offset }
-    offset += length
-    return arc
-  })
+  const geometry = donutArcs(
+    segments.map((segment) => segment.amount),
+    CIRCUMFERENCE,
+    GAP,
+  )
+  const arcs = segments.map((segment, index) => ({ ...segment, ...geometry[index] }))
 
   return (
     <Box sx={{ position: 'relative', width: SIZE, height: SIZE, mx: 'auto' }}>
