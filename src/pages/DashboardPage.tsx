@@ -219,7 +219,7 @@ function buildRenderers(ctx: RenderContext): Record<WidgetId, () => ReactNode> {
       />
     ),
     todayStats: () => (
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1.5, height: '100%' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 }, height: '100%' }}>
         <StatTile icon={<TodayIcon />} label={t('today.today')} value={money(summary.today)} onClick={() => navigate('/transactions')} />
         <StatTile icon={<DateRangeIcon />} label={t('today.week')} value={money(summary.week)} />
         <StatTile
