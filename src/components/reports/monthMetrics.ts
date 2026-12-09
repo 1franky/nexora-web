@@ -8,7 +8,7 @@ import { elapsedDays, isSpending, sum, type MovementLike } from '../dashboard/ho
 import { monthKey, type YearMonth } from '../ui/calendar.ts'
 
 const inMonth = (movement: MovementLike, key: string) => movement.date.slice(0, 7) === key
-const isIncome = (movement: MovementLike) => movement.type === 'INCOME' && movement.status !== 'VOIDED'
+export const isIncome = (movement: MovementLike) => movement.type === 'INCOME' && movement.status !== 'VOIDED'
 
 export interface MonthTotals {
   income: number
@@ -52,12 +52,17 @@ export interface Share {
   percent: number
 }
 
-/** Gasto del mes agrupado por `keyOf` (categoría, cuenta…), de mayor a menor. */
-export function spendingShares<T extends MovementLike>(movements: readonly T[], month: YearMonth, keyOf: (movement: T) => string): Share[] {
+/** Lo que cumpla `include` (gasto, por defecto) en el mes, agrupado por `keyOf` (categoría, cuenta…), de mayor a menor. */
+export function monthShares<T extends MovementLike>(
+  movements: readonly T[],
+  month: YearMonth,
+  keyOf: (movement: T) => string,
+  include: (movement: T) => boolean = isSpending,
+): Share[] {
   const key = monthKey(month)
   const byKey = new Map<string, number>()
   for (const movement of movements) {
-    if (!inMonth(movement, key) || !isSpending(movement)) continue
+    if (!inMonth(movement, key) || !include(movement)) continue
     const group = keyOf(movement)
     byKey.set(group, (byKey.get(group) ?? 0) + movement.amount)
   }

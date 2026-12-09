@@ -6,7 +6,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { monthAverages, monthTotals, monthlySeries, spendingShares, variation } from '../src/components/reports/monthMetrics.ts'
+import { isIncome, monthAverages, monthShares, monthTotals, monthlySeries, variation } from '../src/components/reports/monthMetrics.ts'
 
 const tx = (date: string, amount: number, type = 'EXPENSE', extra: { categoryId?: string | null; accountId?: string; status?: string } = {}) => ({
   date,
@@ -99,7 +99,7 @@ describe('variation', () => {
   })
 })
 
-describe('spendingShares', () => {
+describe('monthShares', () => {
   const movements = [
     tx('2026-12-01', 1308.8, 'EXPENSE', { categoryId: 'despensa' }),
     tx('2026-12-02', 345, 'CREDIT_CARD_PURCHASE', { categoryId: 'salud' }),
@@ -111,7 +111,7 @@ describe('spendingShares', () => {
   ]
 
   test('agrupa el gasto del mes por la clave, de mayor a menor', () => {
-    const shares = spendingShares(movements, DECEMBER, (movement) => movement.categoryId ?? '')
+    const shares = monthShares(movements, DECEMBER, (movement) => movement.categoryId ?? '')
     assert.deepEqual(
       shares.map(({ key, amount }) => [key, amount]),
       [
@@ -125,7 +125,7 @@ describe('spendingShares', () => {
   })
 
   test('cada grupo trae su porcentaje del total, redondeado', () => {
-    const shares = spendingShares(movements, DECEMBER, (movement) => movement.categoryId ?? '')
+    const shares = monthShares(movements, DECEMBER, (movement) => movement.categoryId ?? '')
     assert.deepEqual(
       shares.map(({ percent }) => percent),
       [58, 15, 13, 7, 6],
@@ -133,7 +133,7 @@ describe('spendingShares', () => {
   })
 
   test('suma varios movimientos de la misma clave', () => {
-    const shares = spendingShares(
+    const shares = monthShares(
       [tx('2026-12-01', 100, 'EXPENSE', { accountId: 'nu' }), tx('2026-12-02', 300, 'CREDIT_CARD_PURCHASE', { accountId: 'nu' }), tx('2026-12-02', 100)],
       DECEMBER,
       (movement) => movement.accountId,
@@ -144,8 +144,13 @@ describe('spendingShares', () => {
     ])
   })
 
+  test('con otro criterio reparte ingresos en lugar de gasto', () => {
+    const shares = monthShares(movements, DECEMBER, (movement) => movement.categoryId ?? '', isIncome)
+    assert.deepEqual(shares, [{ key: 'sueldo', amount: 9000, percent: 100 }])
+  })
+
   test('sin gasto en el mes no hay grupos', () => {
-    assert.deepEqual(spendingShares([tx('2026-12-01', 100, 'INCOME')], DECEMBER, (movement) => movement.accountId), [])
+    assert.deepEqual(monthShares([tx('2026-12-01', 100, 'INCOME')], DECEMBER, (movement) => movement.accountId), [])
   })
 })
 
