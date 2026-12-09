@@ -18,7 +18,6 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import TodayIcon from '@mui/icons-material/Today'
 import DateRangeIcon from '@mui/icons-material/DateRange'
 import SpeedIcon from '@mui/icons-material/Speed'
-import { useAuth } from '../auth/AuthContext'
 import { getDashboardSummary, type DashboardSummary } from '../api/dashboardApi'
 import { listTransactions } from '../api/transactionsApi'
 import { useScheduledCharges } from '../components/scheduledCharges/useScheduledCharges'
@@ -33,11 +32,11 @@ import RankedBarChart from '../components/dataviz/RankedBarChart'
 import MonthlyBarChart from '../components/dataviz/MonthlyBarChart'
 import TrendLineChart from '../components/dataviz/TrendLineChart'
 import EmptyChartState from '../components/dataviz/EmptyChartState'
-import { formatCurrency, formatCurrencyCompact, formatCurrencyIn, formatMonthLong } from '../components/dataviz/format'
+import { formatCurrencyCompact, formatMoney, formatMonthLong } from '../components/dataviz/format'
 import { WIDGET_BY_ID, type WidgetId } from '../components/dashboard/widgetDefinitions'
 import { useDashboardLayout } from '../components/dashboard/useDashboardLayout'
 import CustomizeDashboardDialog from '../components/dashboard/CustomizeDashboardDialog'
-import { lastDays, spendingSummary, upcomingFromScheduledCharges, upcomingWithin, type UpcomingPayment } from '../components/dashboard/homeMetrics'
+import { dayPartOf, lastDays, spendingSummary, upcomingFromScheduledCharges, upcomingWithin, type UpcomingPayment } from '../components/dashboard/homeMetrics'
 import LastDaysChart from '../components/dashboard/widgets/LastDaysChart'
 import NextCardPaymentCard from '../components/dashboard/widgets/NextCardPaymentCard'
 import UpcomingPaymentsCard from '../components/dashboard/widgets/UpcomingPaymentsCard'
@@ -65,7 +64,6 @@ const GRID_SIZE = {
 
 export default function DashboardPage() {
   const { t } = useTranslation('dashboard')
-  const { user } = useAuth()
   const navigate = useNavigate()
   const today = localTodayIso()
   const [month, setMonth] = useState<YearMonth>(() => toYearMonth(today))
@@ -123,7 +121,7 @@ export default function DashboardPage() {
     <Box sx={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 0.15s ease' }}>
       <PageHeader
         overline={capitalize(longDate.format(new Date(`${today}T12:00:00`)))}
-        title={t('greeting', { name: user?.displayName })}
+        title={t(`greeting.${dayPartOf(new Date().getHours())}`)}
         actions={
           <>
             <AmountsVisibilityButton hidden={amountsHidden} onToggle={() => setAmountsHidden((hidden) => !hidden)} />
@@ -167,10 +165,9 @@ export default function DashboardPage() {
 function amountFormatters(hidden: boolean) {
   const masked = (format: (value: number) => string, mask = HIDDEN_AMOUNT) => (value: number) => (hidden ? mask : format(value))
   return {
-    money: masked((value) => formatCurrencyIn(value, 'MXN')),
+    money: masked((value) => formatMoney(value)),
     compact: masked(formatCurrencyCompact, '••'),
-    plain: masked(formatCurrency),
-    inCurrency: (value: number, currency: string) => (hidden ? HIDDEN_AMOUNT : formatCurrencyIn(value, currency)),
+    inCurrency: (value: number, currency: string) => (hidden ? HIDDEN_AMOUNT : formatMoney(value, currency)),
   }
 }
 
@@ -198,14 +195,14 @@ interface RenderContext {
 /** Un renderer por widget (en vez de un switch gigante): cada uno decide solo su contenido. */
 function buildRenderers(ctx: RenderContext): Record<WidgetId, () => ReactNode> {
   const { dashboard, summary, t, navigate } = ctx
-  const { money, compact, plain } = ctx.format
+  const { money, compact } = ctx.format
   const categoryChart = (rows: DashboardSummary['expensesByCategory'], titleKey: string, emptyKey: string) => (
     <ChartCard
       title={t(titleKey)}
       renderChart={() => (
         <RankedBarChart data={rows.map((c) => ({ id: c.categoryId, label: c.categoryName, value: c.amount }))} formatValue={compact} emptyMessage={t(emptyKey)} />
       )}
-      renderTable={() => <CategoryTable rows={rows} format={plain} categoryLabel={t('table.category')} amountLabel={t('table.amount')} />}
+      renderTable={() => <CategoryTable rows={rows} format={money} categoryLabel={t('table.category')} amountLabel={t('table.amount')} />}
     />
   )
 
@@ -255,25 +252,25 @@ function buildRenderers(ctx: RenderContext): Record<WidgetId, () => ReactNode> {
     recentTransactions: () => (
       <RecentMovementsCard transactions={dashboard.recentTransactions.slice(0, RECENT_LIMIT)} formatAmount={money} onSeeAll={() => navigate('/transactions')} />
     ),
-    netWorth: () => <StatTile label={t('netWorth')} value={plain(dashboard.netWorth)} />,
-    availableBalance: () => <StatTile label={t('availableBalance')} value={plain(dashboard.availableBalance)} onClick={() => navigate('/accounts')} />,
-    creditCardDebt: () => <StatTile label={t('creditCardDebt')} value={plain(dashboard.creditCardDebt)} onClick={() => navigate('/credit-cards')} />,
-    availableCredit: () => <StatTile label={t('availableCredit')} value={plain(dashboard.availableCredit)} />,
-    incomeThisMonth: () => <StatTile label={t('monthSummary.incomeThisMonth')} value={plain(dashboard.incomeThisMonth)} />,
+    netWorth: () => <StatTile label={t('netWorth')} value={money(dashboard.netWorth)} />,
+    availableBalance: () => <StatTile label={t('availableBalance')} value={money(dashboard.availableBalance)} onClick={() => navigate('/accounts')} />,
+    creditCardDebt: () => <StatTile label={t('creditCardDebt')} value={money(dashboard.creditCardDebt)} onClick={() => navigate('/credit-cards')} />,
+    availableCredit: () => <StatTile label={t('availableCredit')} value={money(dashboard.availableCredit)} />,
+    incomeThisMonth: () => <StatTile label={t('monthSummary.incomeThisMonth')} value={money(dashboard.incomeThisMonth)} />,
     expenseThisMonth: () => (
-      <StatTile label={t('monthSummary.expenseThisMonth')} value={plain(dashboard.expenseThisMonth)} onClick={() => navigate('/transactions')} />
+      <StatTile label={t('monthSummary.expenseThisMonth')} value={money(dashboard.expenseThisMonth)} onClick={() => navigate('/transactions')} />
     ),
     monthlyBalance: () => (
       <StatTile
         label={t('monthSummary.monthlyBalance')}
-        value={plain(dashboard.monthlyBalance)}
+        value={money(dashboard.monthlyBalance)}
         tone={dashboard.monthlyBalance >= 0 ? 'positive' : 'negative'}
       />
     ),
     installments: () => (
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, height: '100%' }}>
         <StatTile label={t('creditCards.activeMsiPlans')} value={String(dashboard.activeMsiPlansCount)} />
-        <StatTile label={t('creditCards.monthlyInstallmentCommitment')} value={plain(dashboard.monthlyInstallmentCommitment)} />
+        <StatTile label={t('creditCards.monthlyInstallmentCommitment')} value={money(dashboard.monthlyInstallmentCommitment)} />
       </Box>
     ),
     expensesByCategory: () => categoryChart(dashboard.expensesByCategory, 'monthSummary.expensesByCategory', 'monthSummary.noExpenses'),
@@ -283,7 +280,7 @@ function buildRenderers(ctx: RenderContext): Record<WidgetId, () => ReactNode> {
         title={t('trends.netWorthEvolution')}
         subtitle={t('trends.netWorthEvolutionSubtitle')}
         renderChart={() => <TrendLineChart data={dashboard.netWorthEvolution} formatValue={compact} ariaLabel={t('trends.netWorthEvolution')} />}
-        renderTable={() => <MonthlyTable rows={dashboard.netWorthEvolution} format={plain} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
+        renderTable={() => <MonthlyTable rows={dashboard.netWorthEvolution} format={money} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
       />
     ),
     expenseEvolution: () => (
@@ -291,7 +288,7 @@ function buildRenderers(ctx: RenderContext): Record<WidgetId, () => ReactNode> {
         title={t('trends.expenseEvolution')}
         subtitle={t('trends.expenseEvolutionSubtitle')}
         renderChart={() => <MonthlyBarChart data={dashboard.expenseEvolution} formatValue={compact} />}
-        renderTable={() => <MonthlyTable rows={dashboard.expenseEvolution} format={plain} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
+        renderTable={() => <MonthlyTable rows={dashboard.expenseEvolution} format={money} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
       />
     ),
   }
