@@ -1,54 +1,41 @@
 {
-  "title": "Reportes",
-  "filters": {
-    "from": "Desde",
-    "to": "Hasta",
-    "account": "Cuenta",
-    "allAccounts": "Todas las cuentas",
-    "type": "Tipo de movimiento",
-    "allTypes": "Todos"
+  "title": "Métricas",
+  "noCategory": "Sin categoría",
+  "tiles": {
+    "spent": "Gastado",
+    "dailyAverage": "Prom. diario",
+    "weeklyAverage": "Prom. semanal",
+    "change": "{{arrow}} {{percent}}% vs {{month}}",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días"
   },
-  "invalidRange": "La fecha inicial no puede ser posterior a la fecha final.",
-  "summary": {
-    "totalIncome": "Ingresos totales",
-    "totalExpense": "Gastos totales",
-    "balance": "Balance"
+  "balance": {
+    "title": "Balance de {{month}}",
+    "income": "Ingresos",
+    "spending": "Gastos",
+    "left": "Te queda",
+    "barLabel": "Parte del ingreso del mes ya gastada",
+    "used": "Has gastado el {{percent}}% de tus ingresos del mes.",
+    "noIncome": "Sin ingresos registrados este mes."
   },
-  "categories": {
-    "expensesByCategory": "Gastos por categoría",
-    "incomeByCategory": "Ingresos por categoría",
-    "noExpenses": "No hay gastos con categoría en este rango.",
-    "noIncome": "No hay ingresos con categoría en este rango."
+  "byCategory": {
+    "title": "Por tipo de gasto",
+    "total": "Total",
+    "empty": "No hay gastos en este mes."
+  },
+  "byAccount": {
+    "title": "Por forma de pago"
+  },
+  "incomeByCategory": {
+    "title": "Ingresos por categoría",
+    "empty": "No hay ingresos en este mes."
   },
   "trends": {
     "monthlyIncome": "Ingresos por mes",
-    "monthlyExpense": "Gastos por mes"
-  },
-  "transactions": {
-    "heading": "Movimientos del rango",
-    "empty": "No hay movimientos en este rango.",
-    "columns": {
-      "date": "Fecha",
-      "account": "Cuenta",
-      "type": "Tipo",
-      "category": "Categoría",
-      "description": "Descripción",
-      "amount": "Monto"
-    },
-    "noCategory": "Sin categoría"
-  },
-  "types": {
-    "INCOME": "Ingreso",
-    "EXPENSE": "Gasto",
-    "TRANSFER": "Transferencia",
-    "CREDIT_CARD_PURCHASE": "Compra con tarjeta",
-    "CREDIT_CARD_PAYMENT": "Pago de tarjeta",
-    "REFUND": "Reembolso",
-    "ADJUSTMENT": "Ajuste"
+    "monthlySpending": "Gastos por mes"
   },
   "table": {
-    "category": "Categoría",
-    "amount": "Monto",
-    "month": "Mes"
+    "month": "Mes",
+    "amount": "Monto"
   }
 }

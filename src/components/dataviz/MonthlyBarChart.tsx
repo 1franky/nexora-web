@@ -33,7 +33,8 @@ export default function MonthlyBarChart({ data, formatValue }: MonthlyBarChartPr
   const max = Math.max(...data.map((d) => d.amount), 1)
 
   return (
-    <Box>
+    // Espacio arriba para la etiqueta del último mes cuando su barra es la más alta (no tapa el título ni el botón de tabla).
+    <Box sx={{ pt: 3 }}>
       <Box
         sx={{
           display: 'flex',

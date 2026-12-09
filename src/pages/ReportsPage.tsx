@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
+import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
-import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -12,309 +12,188 @@ import TableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import Chip from '@mui/material/Chip'
-import Paper from '@mui/material/Paper'
-import CircularProgress from '@mui/material/CircularProgress'
+import { useTheme } from '@mui/material/styles'
 import { listAccounts } from '../api/accountsApi'
 import { listCategories } from '../api/categoriesApi'
 import { getReport } from '../api/reportsApi'
-import type { TransactionType } from '../api/transactionsApi'
-import StatTile from '../components/ui/StatTile'
+import type { Transaction } from '../api/transactionsApi'
 import ChartCard from '../components/dataviz/ChartCard'
-import RankedBarChart from '../components/dataviz/RankedBarChart'
 import MonthlyBarChart from '../components/dataviz/MonthlyBarChart'
-import EmptyChartState from '../components/dataviz/EmptyChartState'
-import { formatCurrency, formatCurrencyCompact, formatCurrencyIn, formatDateShort, formatMonthLong } from '../components/dataviz/format'
+import { formatMoney, formatMonthLong, formatMonthShort } from '../components/dataviz/format'
+import MonthBalanceCard from '../components/reports/MonthBalanceCard'
+import ShareList, { type ShareRow } from '../components/reports/ShareList'
+import SpendingDonut from '../components/reports/SpendingDonut'
+import StackedShareBar from '../components/reports/StackedShareBar'
+import { isIncome, monthAverages, monthShares, monthTotals, monthlySeries, variation, type Share } from '../components/reports/monthMetrics'
+import AppCard from '../components/ui/AppCard'
+import EmptyState from '../components/ui/EmptyState'
+import MonthSwitcher from '../components/ui/MonthSwitcher'
+import PageHeader from '../components/ui/PageHeader'
+import StatTile from '../components/ui/StatTile'
+import { daysInMonth, localTodayIso, monthKey, shiftMonth, type YearMonth } from '../components/ui/calendar'
+import { categoryPalette } from '../theme/tokens'
+import { pickByKey } from '../theme/pickColor'
 
-const TRANSACTION_TYPES: TransactionType[] = [
-  'INCOME',
-  'EXPENSE',
-  'TRANSFER',
-  'CREDIT_CARD_PURCHASE',
-  'CREDIT_CARD_PAYMENT',
-  'REFUND',
-  'ADJUSTMENT',
-]
+/** Meses de la tendencia (incluye el elegido); el anterior también sirve para la variación. */
+const TREND_MONTHS = 6
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
-function todayIso(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
-function firstDayOfMonthIso(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+const byCategory = (transaction: Transaction) => transaction.categoryId ?? ''
 
 export default function ReportsPage() {
   const { t } = useTranslation('reports')
-  const [from, setFrom] = useState(firstDayOfMonthIso())
-  const [to, setTo] = useState(todayIso())
-  const [accountId, setAccountId] = useState('')
-  const [type, setType] = useState<TransactionType | ''>('')
+  const theme = useTheme()
+  const today = localTodayIso()
+  const [month, setMonth] = useState<YearMonth>({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) })
+
+  const months = useMemo(() => Array.from({ length: TREND_MONTHS }, (_, index) => shiftMonth(month, index - TREND_MONTHS + 1)), [month])
+  const from = `${monthKey(months[0])}-01`
+  const to = `${monthKey(month)}-${daysInMonth(month)}`
 
   const { data: accounts } = useQuery({ queryKey: ['accounts'], queryFn: listAccounts })
   const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: listCategories })
-
-  const rangeIsValid = from !== '' && to !== '' && from <= to
-
   const { data, isLoading, isFetching, isError } = useQuery({
-    queryKey: ['reports', from, to, accountId, type],
-    queryFn: () => getReport({ from, to, accountId: accountId || undefined, type: type || undefined }),
-    enabled: rangeIsValid,
+    queryKey: ['reports', from, to],
+    queryFn: () => getReport({ from, to }),
     placeholderData: keepPreviousData,
   })
 
-  const categoryNameById = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c.name])), [categories])
-  const accountNameById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a.name])), [accounts])
-  const accountCurrencyById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a.currency])), [accounts])
+  const metrics = useMemo(() => {
+    const transactions = data?.transactions ?? []
+    const totals = monthTotals(transactions, month)
+    return {
+      totals,
+      averages: monthAverages(totals.spending, month, today),
+      change: variation(totals.spending, monthTotals(transactions, shiftMonth(month, -1)).spending),
+      spendingByCategory: monthShares(transactions, month, byCategory),
+      incomeByCategory: monthShares(transactions, month, byCategory, isIncome),
+      byAccount: monthShares(transactions, month, (transaction) => transaction.accountId),
+      series: monthlySeries(transactions, months),
+    }
+  }, [data, month, months, today])
+
+  const palette = categoryPalette[theme.palette.mode]
+  // Mismo color que el cuadro de la fila en Movimientos: por id de categoría; sin categoría, por tipo.
+  const categoryRows = (shares: Share[], fallbackKey: string): ShareRow[] => {
+    const names = new Map((categories ?? []).map((c) => [c.id, c.name]))
+    return shares.map((share) => ({ ...share, label: names.get(share.key) ?? t('noCategory'), color: pickByKey(palette, share.key || fallbackKey).main }))
+  }
+  // Cuentas: colores por orden (no por id) para que en una misma barra nunca se repitan.
+  const accountNames = new Map((accounts ?? []).map((a) => [a.id, a.name]))
+  const accountRows: ShareRow[] = metrics.byAccount.map((share, index) => ({
+    ...share,
+    label: accountNames.get(share.key) ?? '—',
+    color: palette[index % palette.length].main,
+  }))
+
+  const monthName = new Intl.DateTimeFormat('es-MX', { month: 'long' }).format(new Date(month.year, month.month - 1, 1))
+  const previousMonthShort = formatMonthShort(monthKey(shiftMonth(month, -1)))
+  const spendingRows = categoryRows(metrics.spendingByCategory, 'EXPENSE')
+  const incomeRows = categoryRows(metrics.incomeByCategory, 'INCOME')
+  const { change, averages, totals } = metrics
 
   return (
     <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {t('title')}
-      </Typography>
+      <PageHeader title={t('title')} />
+      <Box sx={{ mb: 3, maxWidth: { md: 520 } }}>
+        <MonthSwitcher value={month} onChange={setMonth} />
+      </Box>
 
-      <Stack sx={{ flexDirection: 'row', alignItems: 'center', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-        <TextField
-          type="date"
-          size="small"
-          label={t('filters.from')}
-          value={from}
-          onChange={(event) => setFrom(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-        <TextField
-          type="date"
-          size="small"
-          label={t('filters.to')}
-          value={to}
-          onChange={(event) => setTo(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-        <TextField
-          select
-          size="small"
-          label={t('filters.account')}
-          value={accountId}
-          onChange={(event) => setAccountId(event.target.value)}
-          sx={{ minWidth: 220 }}
-        >
-          <MenuItem value="">{t('filters.allAccounts')}</MenuItem>
-          {(accounts ?? []).map((account) => (
-            <MenuItem key={account.id} value={account.id}>
-              {account.name}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          size="small"
-          label={t('filters.type')}
-          value={type}
-          onChange={(event) => setType(event.target.value as TransactionType | '')}
-          sx={{ minWidth: 200 }}
-        >
-          <MenuItem value="">{t('filters.allTypes')}</MenuItem>
-          {TRANSACTION_TYPES.map((value) => (
-            <MenuItem key={value} value={value}>
-              {t(`types.${value}`)}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Stack>
-
-      {!rangeIsValid && <Alert severity="warning" sx={{ mb: 3 }}>{t('invalidRange')}</Alert>}
-
-      {rangeIsValid && isLoading && (
+      {isLoading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
           <CircularProgress />
         </Box>
       )}
 
-      {rangeIsValid && isError && <Alert severity="error">{t('common:errors.generic')}</Alert>}
+      {isError && <Alert severity="error">{t('common:errors.generic')}</Alert>}
 
-      {rangeIsValid && data && (
-        <Box sx={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 0.15s ease' }}>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatTile label={t('summary.totalIncome')} value={formatCurrency(data.totalIncome)} />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatTile label={t('summary.totalExpense')} value={formatCurrency(data.totalExpense)} />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
+      {data && (
+        <Stack sx={{ gap: 2, opacity: isFetching ? 0.6 : 1, transition: 'opacity 0.15s ease' }}>
+          <Grid container spacing={{ xs: 1, sm: 2 }}>
+            <Grid size={4}>
               <StatTile
-                label={t('summary.balance')}
-                value={formatCurrency(data.balance)}
-                tone={data.balance >= 0 ? 'positive' : 'negative'}
+                label={t('tiles.spent')}
+                value={formatMoney(totals.spending)}
+                caption={
+                  change !== null && (
+                    <Box component="span" sx={{ color: change > 0 ? 'error.main' : 'success.main', fontWeight: 600 }}>
+                      {t('tiles.change', { arrow: change > 0 ? '↑' : '↓', percent: Math.round(Math.abs(change) * 100), month: previousMonthShort })}
+                    </Box>
+                  )
+                }
               />
+            </Grid>
+            <Grid size={4}>
+              <StatTile label={t('tiles.dailyAverage')} value={formatMoney(averages.daily)} caption={t('tiles.days', { count: averages.days })} />
+            </Grid>
+            <Grid size={4}>
+              <StatTile label={t('tiles.weeklyAverage')} value={formatMoney(averages.weekly)} />
             </Grid>
           </Grid>
 
-          <Grid container spacing={2} sx={{ mt: 0.5 }}>
+          <MonthBalanceCard monthName={monthName} totals={totals} />
+
+          <Grid container spacing={2} sx={{ alignItems: 'flex-start' }}>
             <Grid size={{ xs: 12, md: 6 }}>
-              <ChartCard
-                title={t('categories.expensesByCategory')}
-                renderChart={() => (
-                  <RankedBarChart
-                    data={data.expensesByCategory.map((c) => ({ id: c.categoryId, label: c.categoryName, value: c.amount }))}
-                    formatValue={formatCurrencyCompact}
-                    emptyMessage={t('categories.noExpenses')}
-                  />
+              <AppCard title={t('byCategory.title')}>
+                {spendingRows.length === 0 ? (
+                  <EmptyState title={t('byCategory.empty')} />
+                ) : (
+                  <Stack sx={{ gap: 3 }}>
+                    <SpendingDonut
+                      segments={spendingRows.map((row) => ({ key: row.key, label: row.label, amount: row.amount, color: row.color }))}
+                      total={totals.spending}
+                      totalLabel={t('byCategory.total')}
+                    />
+                    <ShareList rows={spendingRows} iconType="EXPENSE" />
+                  </Stack>
                 )}
-                renderTable={() => (
-                  <CategoryTable rows={data.expensesByCategory} categoryLabel={t('table.category')} amountLabel={t('table.amount')} />
-                )}
-              />
+              </AppCard>
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
-              <ChartCard
-                title={t('categories.incomeByCategory')}
-                renderChart={() => (
-                  <RankedBarChart
-                    data={data.incomeByCategory.map((c) => ({ id: c.categoryId, label: c.categoryName, value: c.amount }))}
-                    formatValue={formatCurrencyCompact}
-                    emptyMessage={t('categories.noIncome')}
-                  />
+              <Stack sx={{ gap: 2 }}>
+                {accountRows.length > 0 && (
+                  <AppCard title={t('byAccount.title')}>
+                    <StackedShareBar rows={accountRows} />
+                  </AppCard>
                 )}
-                renderTable={() => (
-                  <CategoryTable rows={data.incomeByCategory} categoryLabel={t('table.category')} amountLabel={t('table.amount')} />
-                )}
-              />
+                <AppCard title={t('incomeByCategory.title')}>
+                  {incomeRows.length === 0 ? (
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      {t('incomeByCategory.empty')}
+                    </Typography>
+                  ) : (
+                    <ShareList rows={incomeRows} iconType="INCOME" />
+                  )}
+                </AppCard>
+              </Stack>
             </Grid>
           </Grid>
 
-          <Grid container spacing={2} sx={{ mt: 3 }}>
+          <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 6 }}>
               <ChartCard
                 title={t('trends.monthlyIncome')}
-                renderChart={() => <MonthlyBarChart data={data.monthlyIncome} formatValue={formatCurrencyCompact} />}
-                renderTable={() => <MonthlyTable rows={data.monthlyIncome} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
+                renderChart={() => <MonthlyBarChart data={metrics.series.map((p) => ({ month: p.month, amount: p.income }))} formatValue={formatMoney} />}
+                renderTable={() => <MonthlyTable rows={metrics.series.map((p) => ({ month: p.month, amount: p.income }))} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
               />
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
               <ChartCard
-                title={t('trends.monthlyExpense')}
-                renderChart={() => <MonthlyBarChart data={data.monthlyExpense} formatValue={formatCurrencyCompact} />}
-                renderTable={() => <MonthlyTable rows={data.monthlyExpense} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
+                title={t('trends.monthlySpending')}
+                renderChart={() => <MonthlyBarChart data={metrics.series.map((p) => ({ month: p.month, amount: p.spending }))} formatValue={formatMoney} />}
+                renderTable={() => <MonthlyTable rows={metrics.series.map((p) => ({ month: p.month, amount: p.spending }))} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
               />
             </Grid>
           </Grid>
-
-          <Box sx={{ mt: 3 }}>
-            <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-              {t('transactions.heading')}
-            </Typography>
-            {data.transactions.length === 0 ? (
-              <EmptyChartState message={t('transactions.empty')} />
-            ) : (
-              <Paper variant="outlined">
-                <TableContainer>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>{t('transactions.columns.date')}</TableCell>
-                        <TableCell>{t('transactions.columns.account')}</TableCell>
-                        <TableCell>{t('transactions.columns.type')}</TableCell>
-                        <TableCell>{t('transactions.columns.category')}</TableCell>
-                        <TableCell>{t('transactions.columns.description')}</TableCell>
-                        <TableCell align="right">{t('transactions.columns.amount')}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {data.transactions.map((transaction) => (
-                        <TableRow key={transaction.id}>
-                          <TableCell>{formatDateShort(transaction.date)}</TableCell>
-                          <TableCell>{accountNameById.get(transaction.accountId) ?? '—'}</TableCell>
-                          <TableCell>
-                            <Chip size="small" variant="outlined" label={t(`types.${transaction.type}`)} />
-                          </TableCell>
-                          <TableCell>
-                            {transaction.categoryId
-                              ? categoryNameById.get(transaction.categoryId) ?? t('transactions.noCategory')
-                              : transaction.counterAccountId
-                                ? accountNameById.get(transaction.counterAccountId) ?? '—'
-                                : transaction.merchant ?? t('transactions.noCategory')}
-                          </TableCell>
-                          <TableCell>{transaction.description ?? '—'}</TableCell>
-                          <TableCell
-                            align="right"
-                            sx={{
-                              fontVariantNumeric: 'tabular-nums',
-                              fontWeight: 600,
-                              color: transaction.balanceEffect >= 0 ? 'success.main' : 'error.main',
-                            }}
-                          >
-                            {transaction.balanceEffect >= 0 ? '+' : ''}
-                            {formatCurrencyIn(transaction.balanceEffect, accountCurrencyById.get(transaction.accountId) ?? 'MXN')}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </Paper>
-            )}
-          </Box>
-        </Box>
+        </Stack>
       )}
     </Box>
   )
 }
 
-function CategoryTable({
-  rows,
-  categoryLabel,
-  amountLabel,
-}: {
-  rows: { categoryId: string; categoryName: string; amount: number }[]
-  categoryLabel: string
-  amountLabel: string
-}) {
-  return (
-    <TableContainer>
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>{categoryLabel}</TableCell>
-            <TableCell align="right">{amountLabel}</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.categoryId}>
-              <TableCell>{row.categoryName}</TableCell>
-              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                {formatCurrency(row.amount)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
-  )
-}
-
-function MonthlyTable({
-  rows,
-  monthLabel,
-  amountLabel,
-}: {
-  rows: { month: string; amount: number }[]
-  monthLabel: string
-  amountLabel: string
-}) {
+function MonthlyTable({ rows, monthLabel, amountLabel }: { rows: { month: string; amount: number }[]; monthLabel: string; amountLabel: string }) {
   return (
     <TableContainer>
       <Table size="small">
@@ -329,7 +208,7 @@ function MonthlyTable({
             <TableRow key={row.month}>
               <TableCell>{capitalize(formatMonthLong(row.month))}</TableCell>
               <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                {formatCurrency(row.amount)}
+                {formatMoney(row.amount)}
               </TableCell>
             </TableRow>
           ))}
