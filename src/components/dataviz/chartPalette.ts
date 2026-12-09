@@ -1,3 +1,5 @@
+import { tokens } from '../../theme/tokens'
+
 /**
  * Tokens de la paleta de referencia (skill dataviz), solo los roles que
  * usamos: todo el dashboard es de un solo hue (azul, el "sequential
@@ -18,10 +20,11 @@ export interface ChartPalette {
   seriesWash: string
 }
 
+// Superficie y texto salen de los tokens del rediseño (W14): la gráfica vive dentro de una tarjeta.
 const LIGHT: ChartPalette = {
-  surface: '#fcfcfb',
-  textPrimary: '#0b0b0b',
-  textSecondary: '#52514e',
+  surface: tokens.light.surface,
+  textPrimary: tokens.light.textPrimary,
+  textSecondary: tokens.light.textSecondary,
   muted: '#898781',
   gridline: '#e1e0d9',
   baseline: '#c3c2b7',
@@ -30,9 +33,9 @@ const LIGHT: ChartPalette = {
 }
 
 const DARK: ChartPalette = {
-  surface: '#1a1a19',
-  textPrimary: '#ffffff',
-  textSecondary: '#c3c2b7',
+  surface: tokens.dark.surface,
+  textPrimary: tokens.dark.textPrimary,
+  textSecondary: tokens.dark.textSecondary,
   muted: '#898781',
   gridline: '#2c2c2a',
   baseline: '#383835',
