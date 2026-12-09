@@ -43,3 +43,8 @@ export function mondayIndexOf(isoDate: string): number {
   const [year, month, day] = isoDate.split('-').map(Number)
   return (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7
 }
+
+/** Hoy en la zona horaria del navegador, como "YYYY-MM-DD". */
+export function localTodayIso(now = new Date()): string {
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
