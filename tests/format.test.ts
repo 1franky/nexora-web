@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatCurrencyIn, formatMoney } from '../src/components/dataviz/format.ts'
+import { formatCurrencyIn, formatMoney, formatMoneyShort } from '../src/components/dataviz/format.ts'
 
 describe('formatMoney', () => {
   test('cero sin decimales', () => {
@@ -63,5 +63,29 @@ describe('formatCurrencyIn', () => {
   test('un código de moneda inválido no rompe la vista: número y código', () => {
     assert.equal(formatCurrencyIn(12.3, 'NO-ES-MONEDA'), '12.30 NO-ES-MONEDA')
     assert.equal(formatCurrencyIn(7, 'NO-ES-MONEDA'), '7.00 NO-ES-MONEDA')
+  })
+})
+
+describe('formatMoneyShort', () => {
+  test('menos de mil: pesos enteros', () => {
+    assert.equal(formatMoneyShort(512), '$512')
+    assert.equal(formatMoneyShort(202.5), '$203')
+    assert.equal(formatMoneyShort(0.4), '$0')
+  })
+
+  test('miles con una decimal y sufijo k, sin ".0"', () => {
+    assert.equal(formatMoneyShort(1500), '$1.5k')
+    assert.equal(formatMoneyShort(1000), '$1k')
+    assert.equal(formatMoneyShort(12_040), '$12k')
+    assert.equal(formatMoneyShort(999.6), '$1k')
+  })
+
+  test('millones con sufijo M', () => {
+    assert.equal(formatMoneyShort(1_250_000), '$1.3M')
+    assert.equal(formatMoneyShort(999_960), '$1M')
+  })
+
+  test('negativos llevan el signo antes del símbolo', () => {
+    assert.equal(formatMoneyShort(-1500), '-$1.5k')
   })
 })

@@ -98,3 +98,19 @@ export function formatMoney(value: number, currency = 'MXN'): string {
   const cents = withCents.find((part) => part.type === 'fraction')?.value
   return cents === '00' ? moneyFormatter(currency, 0).format(value) : withCents.map((part) => part.value).join('')
 }
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10
+
+/**
+ * Para celdas sin espacio (calendario): $512, $1.5k, $1.3M. Los cortes se
+ * deciden ya redondeados, para que $999.60 no se muestre como "$1000" ni
+ * $999,960 como "$1000k".
+ */
+export function formatMoneyShort(value: number): string {
+  const sign = value < 0 ? '-' : ''
+  const abs = Math.abs(value)
+  const thousands = oneDecimal(abs / 1_000)
+  if (thousands >= 1_000) return `${sign}$${oneDecimal(abs / 1_000_000)}M`
+  if (Math.round(abs) >= 1_000) return `${sign}$${thousands}k`
+  return `${sign}$${Math.round(abs)}`
+}
