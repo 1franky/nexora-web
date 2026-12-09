@@ -20,12 +20,17 @@ export function formatCurrencyCompact(value: number): string {
   return compactCurrencyFormatter.format(value)
 }
 
+/** "2026-08-28" o "2026-08" -> fecha local (día 1 si no trae día), sin corrimiento por zona horaria. */
+function localDate(iso: string): Date {
+  const [year, month, day = 1] = iso.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
 const monthLabelFormatter = new Intl.DateTimeFormat('es-MX', { month: 'short' })
 
 /** "2026-08" -> "ago" */
 export function formatMonthShort(yearMonth: string): string {
-  const [year, month] = yearMonth.split('-').map(Number)
-  const label = monthLabelFormatter.format(new Date(year, month - 1, 1))
+  const label = monthLabelFormatter.format(localDate(yearMonth))
   return label.replace('.', '')
 }
 
@@ -33,24 +38,21 @@ const monthLabelFormatterLong = new Intl.DateTimeFormat('es-MX', { month: 'long'
 
 /** "2026-08" -> "agosto de 2026" */
 export function formatMonthLong(yearMonth: string): string {
-  const [year, month] = yearMonth.split('-').map(Number)
-  return monthLabelFormatterLong.format(new Date(year, month - 1, 1))
+  return monthLabelFormatterLong.format(localDate(yearMonth))
 }
 
 const dateFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
 
 /** "2026-08-28" -> "28 ago" */
 export function formatDateShort(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return dateFormatter.format(new Date(year, month - 1, day)).replace('.', '')
+  return dateFormatter.format(localDate(isoDate)).replace('.', '')
 }
 
 const dayLongFormatter = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** "2026-12-03" -> "Jueves 3 de diciembre" (encabezado de un día en Movimientos). */
 export function formatDayLong(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  const text = dayLongFormatter.format(new Date(year, month - 1, day)).replace(',', '')
+  const text = dayLongFormatter.format(localDate(isoDate)).replace(',', '')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
@@ -78,8 +80,7 @@ const dateWithYearFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric',
 
 /** "2027-03-03" -> "3 mar 2027" — cuando la fecha puede caer en otro año (p. ej. un cargo anual). */
 export function formatDateWithYear(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return dateWithYearFormatter.format(new Date(year, month - 1, day)).replace('.', '')
+  return dateWithYearFormatter.format(localDate(isoDate)).replace('.', '')
 }
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>()
