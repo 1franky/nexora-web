@@ -6,18 +6,10 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
-import InputAdornment from '@mui/material/InputAdornment'
 import Link from '@mui/material/Link'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
-import DeleteIcon from '@mui/icons-material/Delete'
-import EditIcon from '@mui/icons-material/Edit'
-import SearchIcon from '@mui/icons-material/Search'
 import ViewListIcon from '@mui/icons-material/ViewList'
 import { listAccounts } from '../api/accountsApi'
 import { listCategories } from '../api/categoriesApi'
@@ -27,24 +19,18 @@ import { formatMoney } from '../components/dataviz/format'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import EditTransactionDialog from '../components/transactions/EditTransactionDialog'
 import DayMovementsCard, { type MovementLookups } from '../components/transactions/DayMovementsCard'
+import MovementsListView from '../components/transactions/MovementsListView'
 import SpendingCalendar from '../components/transactions/SpendingCalendar'
+import TransactionActionsMenu, { type ActionsTarget } from '../components/transactions/TransactionActionsMenu'
+import { canDelete } from '../components/transactions/transactionActions'
 import { monthSpending } from '../components/transactions/monthSpending'
 import ScheduledChargesSection from '../components/scheduledCharges/ScheduledChargesSection'
 import { isEligibleAccount } from '../components/scheduledCharges/schedule'
 import AppCard from '../components/ui/AppCard'
-import EmptyState from '../components/ui/EmptyState'
 import FilterChips from '../components/ui/FilterChips'
-import MonthSwitcher from '../components/ui/MonthSwitcher'
 import PageHeader from '../components/ui/PageHeader'
 import SegmentedControl from '../components/ui/SegmentedControl'
 import { localTodayIso, monthKey, type YearMonth } from '../components/ui/calendar'
-import { groupByDay, matchesSearch } from '../components/ui/movements'
-
-/** Editar solo aplica a lo que el diálogo "Nuevo movimiento" crea; transferencias se editan borrando/recreando. */
-const EDITABLE_TYPES = new Set(['INCOME', 'EXPENSE'])
-/** Compra/pago de tarjeta se gestionan desde el detalle de la tarjeta, no desde aquí. */
-const DELETABLE_TYPES = new Set(['INCOME', 'EXPENSE', 'TRANSFER'])
-const canAct = (transaction: Transaction) => DELETABLE_TYPES.has(transaction.type)
 
 type View = 'calendar' | 'list'
 
@@ -58,8 +44,7 @@ export default function TransactionsPage() {
   const [view, setView] = useState<View>('calendar')
   const [month, setMonth] = useState<YearMonth>(() => monthOf(today))
   const [selectedDay, setSelectedDay] = useState<string | null>(today)
-  const [search, setSearch] = useState('')
-  const [actionsFor, setActionsFor] = useState<{ transaction: Transaction; anchor: HTMLElement } | null>(null)
+  const [actionsFor, setActionsFor] = useState<ActionsTarget | null>(null)
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -104,18 +89,6 @@ export default function TransactionsPage() {
 
   const spending = useMemo(() => monthSpending(transactions ?? [], month), [transactions, month])
   const ofMonth = useMemo(() => (transactions ?? []).filter((tx) => tx.date.startsWith(monthKey(month))), [transactions, month])
-  const listGroups = useMemo(
-    () =>
-      groupByDay(
-        ofMonth.filter((tx) =>
-          matchesSearch(
-            [tx.description, tx.merchant, tx.reference, tx.categoryId && lookups.categoryName(tx.categoryId), lookups.accountName(tx.accountId)],
-            search,
-          ),
-        ),
-      ),
-    [ofMonth, search, lookups],
-  )
   const dayTransactions = selectedDay ? ofMonth.filter((tx) => tx.date.startsWith(selectedDay)) : []
 
   if (accountsLoading) {
@@ -158,7 +131,7 @@ export default function TransactionsPage() {
       today={today}
       transactions={items}
       lookups={lookups}
-      canAct={canAct}
+      canAct={(transaction) => canDelete(transaction.type)}
       onAct={(transaction, anchor) => setActionsFor({ transaction, anchor })}
     />
   )
@@ -234,59 +207,18 @@ export default function TransactionsPage() {
       )}
 
       {transactions && view === 'list' && (
-        <Stack sx={{ gap: 2, maxWidth: 880 }}>
-          <MonthSwitcher value={month} onChange={changeMonth} />
-          <TextField
-            size="small"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('search')}
-            slotProps={{
-              htmlInput: { 'aria-label': t('search') },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-          {listGroups.length === 0 ? (
-            <EmptyState title={search ? t('noResults') : t('emptyMonth')} />
-          ) : (
-            listGroups.map((group) => dayCard(group.date, group.items))
-          )}
-        </Stack>
+        <MovementsListView month={month} onMonthChange={changeMonth} transactions={ofMonth} lookups={lookups} renderDay={dayCard} />
       )}
 
-      <Menu anchorEl={actionsFor?.anchor} open={actionsFor !== null} onClose={() => setActionsFor(null)}>
-        {actionsFor && EDITABLE_TYPES.has(actionsFor.transaction.type) && (
-          <MenuItem
-            onClick={() => {
-              setEditingTransaction(actionsFor.transaction)
-              setActionsFor(null)
-            }}
-          >
-            <ListItemIcon>
-              <EditIcon fontSize="small" />
-            </ListItemIcon>
-            {t('common:actions.edit')}
-          </MenuItem>
-        )}
-        <MenuItem
-          onClick={() => {
-            setDeleteError(null)
-            setDeletingTransaction(actionsFor?.transaction ?? null)
-            setActionsFor(null)
-          }}
-        >
-          <ListItemIcon>
-            <DeleteIcon fontSize="small" />
-          </ListItemIcon>
-          {t('common:actions.delete')}
-        </MenuItem>
-      </Menu>
+      <TransactionActionsMenu
+        target={actionsFor}
+        onClose={() => setActionsFor(null)}
+        onEdit={setEditingTransaction}
+        onDelete={(transaction) => {
+          setDeleteError(null)
+          setDeletingTransaction(transaction)
+        }}
+      />
 
       <EditTransactionDialog transaction={editingTransaction} onClose={() => setEditingTransaction(null)} />
 

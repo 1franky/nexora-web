@@ -9,6 +9,7 @@ import CategoryIconTile from '../ui/CategoryIconTile'
 import MovementRow from '../ui/MovementRow'
 import { movementIcon } from '../ui/movementIcon'
 import { movementSubtitle } from '../ui/movements'
+import { rowText } from './rowText'
 import { formatDayLong, formatMoney } from '../dataviz/format'
 import { isSpending, sum } from '../dashboard/homeMetrics'
 import ScheduledBadge from '../scheduledCharges/ScheduledBadge'
@@ -31,19 +32,40 @@ interface DayMovementsCardProps {
   onAct: (transaction: Transaction, anchor: HTMLElement) => void
 }
 
-/** Transferencias y pagos de tarjeta: de qué cuenta a cuál, según el lado del movimiento. */
-function methodOf(transaction: Transaction, lookups: MovementLookups): string | undefined {
-  const account = lookups.accountName(transaction.accountId)
-  const counter = transaction.counterAccountId ? lookups.accountName(transaction.counterAccountId) : undefined
-  if (!counter) return account
-  return transaction.balanceEffect < 0 ? `${account} → ${counter}` : `${counter} → ${account}`
+interface TransactionRowProps {
+  transaction: Transaction
+  lookups: MovementLookups
+  onAct?: (transaction: Transaction, anchor: HTMLElement) => void
+}
+
+function TransactionRow({ transaction, lookups, onAct }: TransactionRowProps) {
+  const { t } = useTranslation('transactions')
+  const { title, method } = rowText(transaction, {
+    category: transaction.categoryId ? lookups.categoryName(transaction.categoryId) : undefined,
+    account: lookups.accountName(transaction.accountId),
+    counterAccount: transaction.counterAccountId ? lookups.accountName(transaction.counterAccountId) : undefined,
+    typeLabel: t(`types.${transaction.type}`),
+  })
+  const incoming = transaction.balanceEffect >= 0
+  const amount = formatMoney(Math.abs(transaction.balanceEffect), lookups.currencyOf(transaction.accountId))
+  return (
+    <MovementRow
+      icon={<CategoryIconTile id={transaction.categoryId ?? transaction.type} icon={movementIcon(transaction.type)} />}
+      title={title}
+      badge={transaction.scheduledChargeId ? <ScheduledBadge /> : undefined}
+      subtitle={movementSubtitle({ date: transaction.date, method })}
+      amount={`${incoming ? '+' : '-'}${amount}`}
+      amountTone={incoming ? 'income' : 'default'}
+      onClick={onAct && ((event: MouseEvent<HTMLElement>) => onAct(transaction, event.currentTarget))}
+    />
+  )
 }
 
 /**
  * Un día de movimientos: encabezado con el día y su gasto total en violeta,
  * y una fila por movimiento (color del cuadro por categoría; sin categoría,
  * por tipo). El API no da la hora del movimiento, así que el subtítulo es
- * `fecha · categoría · cuenta`.
+ * `fecha · categoría · cuenta` (ver rowText).
  */
 export default function DayMovementsCard({ date, today, transactions, lookups, canAct, onAct }: DayMovementsCardProps) {
   const { t } = useTranslation('transactions')
@@ -77,27 +99,9 @@ export default function DayMovementsCard({ date, today, transactions, lookups, c
           {t('day.empty')}
         </Typography>
       ) : (
-        transactions.map((transaction) => {
-          const typeLabel = t(`types.${transaction.type}`)
-          const category = transaction.categoryId ? lookups.categoryName(transaction.categoryId) : undefined
-          const title = transaction.description || transaction.merchant || category || typeLabel
-          const amount = formatMoney(Math.abs(transaction.balanceEffect), lookups.currencyOf(transaction.accountId))
-          return (
-            <MovementRow
-              key={transaction.id}
-              icon={<CategoryIconTile id={transaction.categoryId ?? transaction.type} icon={movementIcon(transaction.type)} />}
-              title={title}
-              badge={transaction.scheduledChargeId ? <ScheduledBadge /> : undefined}
-              subtitle={movementSubtitle({
-                date: transaction.date,
-                method: [category === title ? undefined : category, methodOf(transaction, lookups)].filter(Boolean).join(' · '),
-              })}
-              amount={transaction.balanceEffect >= 0 ? `+${amount}` : `-${amount}`}
-              amountTone={transaction.balanceEffect >= 0 ? 'income' : 'default'}
-              onClick={canAct(transaction) ? (event: MouseEvent<HTMLElement>) => onAct(transaction, event.currentTarget) : undefined}
-            />
-          )
-        })
+        transactions.map((transaction) => (
+          <TransactionRow key={transaction.id} transaction={transaction} lookups={lookups} onAct={canAct(transaction) ? onAct : undefined} />
+        ))
       )}
     </AppCard>
   )
