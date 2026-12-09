@@ -7,7 +7,8 @@ import AppCard from '../../ui/AppCard'
 import { formatDateShort } from '../../dataviz/format'
 import { daysUntil } from '../homeMetrics'
 import type { UpcomingCardPayment } from '../../../api/dashboardApi'
-import { radii } from '../../../theme/tokens'
+import { cardGradients, linearGradient, onGradient, radii } from '../../../theme/tokens'
+import { pickByKey } from '../../../theme/pickColor'
 
 interface NextCardPaymentCardProps {
   payment: UpcomingCardPayment | undefined
@@ -16,7 +17,7 @@ interface NextCardPaymentCardProps {
   onOpen: (creditCardId: string) => void
 }
 
-/** El pago de tarjeta más cercano: nombre, "Vence en N días · 11 dic" y monto. */
+/** El pago de tarjeta más cercano: nombre, "Vence en N días · 11 dic" y monto; el ícono lleva el degradado de esa tarjeta. */
 export default function NextCardPaymentCard({ payment, today, amount, onOpen }: NextCardPaymentCardProps) {
   const { t } = useTranslation('dashboard')
 
@@ -35,16 +36,17 @@ export default function NextCardPaymentCard({ payment, today, amount, onOpen }: 
       <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
         <Box
           aria-hidden
-          sx={(theme) => ({
+          // Mismo degradado que esa tarjeta en CreditCardVisual (estable por id).
+          sx={{
             width: 52,
             height: 52,
             flexShrink: 0,
             display: 'grid',
             placeItems: 'center',
             borderRadius: `${radii.iconTile}px`,
-            bgcolor: theme.palette.primary.main,
-            color: theme.palette.primary.contrastText,
-          })}
+            background: linearGradient(pickByKey(cardGradients, payment.creditCardId).colors),
+            color: onGradient,
+          }}
         >
           <CreditCardIcon />
         </Box>

@@ -7,6 +7,7 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  dayPartOf,
   daysUntil,
   lastDays,
   spendingSummary,
@@ -152,5 +153,18 @@ describe('upcomingFromScheduledCharges', () => {
   test('solo los activos con próximo cargo, como pagos programados', () => {
     const result = upcomingFromScheduledCharges([charge('1', 'ACTIVE', '2026-12-15'), charge('2', 'PAUSED', '2026-12-16'), charge('3', 'ACTIVE', null), charge('4', 'FINISHED', null)])
     assert.deepEqual(result, [{ kind: 'scheduled', id: '1', name: 'Cargo 1', date: '2026-12-15', amount: 249, currency: 'MXN' }])
+  })
+})
+
+describe('dayPartOf', () => {
+  // Mismos límites que HomeStatsTest.kt de nexora-android.
+  test('el saludo depende de la hora del día', () => {
+    assert.equal(dayPartOf(4), 'night')
+    assert.equal(dayPartOf(5), 'morning')
+    assert.equal(dayPartOf(11), 'morning')
+    assert.equal(dayPartOf(12), 'afternoon')
+    assert.equal(dayPartOf(18), 'afternoon')
+    assert.equal(dayPartOf(19), 'night')
+    assert.equal(dayPartOf(0), 'night')
   })
 })

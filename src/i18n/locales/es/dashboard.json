@@ -1,6 +1,10 @@
 {
   "title": "Dashboard",
-  "greeting": "¡Hola, {{name}}!",
+  "greeting": {
+    "morning": "Buenos días",
+    "afternoon": "Buenas tardes",
+    "night": "Buenas noches"
+  },
   "availableBalance": "Dinero disponible",
   "netWorth": "Patrimonio neto",
   "creditCardDebt": "Deuda de tarjetas",

@@ -72,3 +72,29 @@ export function formatDateWithYear(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
   return dateWithYearFormatter.format(new Date(year, month - 1, day)).replace('.', '')
 }
+
+const moneyFormatters = new Map<string, Intl.NumberFormat>()
+
+function moneyFormatter(currency: string, decimals: 0 | 2): Intl.NumberFormat {
+  const key = `${currency}:${decimals}`
+  let formatter = moneyFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    moneyFormatters.set(key, formatter)
+  }
+  return formatter
+}
+
+/**
+ * Regla única de montos del rediseño (web y Android): 2 decimales solo si
+ * hay centavos distintos de cero ($4,384.30, $202.50); si es entero, sin
+ * decimales ($14,500). Los centavos se miden ya redondeados, para que el
+ * ruido de punto flotante (0.1 + 0.2, 1.999) no decida.
+ */
+export function formatMoney(value: number, currency = 'MXN'): string {
+  // Se decide con el mismo redondeo de Intl (sobre el número escrito, mitad hacia arriba):
+  // multiplicar por 100 arrastra el error binario (1.005 * 100 = 100.4999…).
+  const withCents = moneyFormatter(currency, 2).formatToParts(value)
+  const cents = withCents.find((part) => part.type === 'fraction')?.value
+  return cents === '00' ? moneyFormatter(currency, 0).format(value) : withCents.map((part) => part.value).join('')
+}
