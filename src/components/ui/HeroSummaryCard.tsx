@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { linearGradient, radii } from '../../theme/tokens'
+import { linearGradient, onGradient, radii } from '../../theme/tokens'
 
 export interface HeroStat {
   label: string
@@ -28,7 +28,7 @@ export default function HeroSummaryCard({ label, amount, caption, stats = [] }: 
         overflow: 'hidden',
         borderRadius: `${radii.card}px`,
         p: 3,
-        color: '#FFFFFF',
+        color: onGradient,
         background: linearGradient(theme.palette.nexora.heroGradient),
         '&::before': { ...circle, width: 260, height: 260, top: -90, right: -70 },
         '&::after': { ...circle, width: 180, height: 180, bottom: -110, right: 60 },

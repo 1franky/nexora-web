@@ -152,7 +152,7 @@ export function createNexoraTheme(mode: ResolvedThemeMode): Theme {
       MuiOutlinedInput: {
         styleOverrides: {
           root: { borderRadius: radii.input },
-          notchedOutline: { borderColor: t.outline },
+          notchedOutline: { borderColor: t.fieldOutline },
         },
       },
       MuiAppBar: {

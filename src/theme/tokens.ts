@@ -13,7 +13,10 @@ export interface NexoraTokens {
   surfaceRaised: string
   /** Pista del control segmentado, chips, botón de ícono gris. */
   surfaceMuted: string
+  /** Divisores y borde de tarjetas en oscuro. */
   outline: string
+  /** Borde de campos de formulario: ≥ 3:1 contra surface (WCAG 1.4.11), más fuerte que outline. */
+  fieldOutline: string
   primary: string
   onPrimary: string
   /** Botón tonal, banners. */
@@ -38,6 +41,7 @@ export const tokens: Record<ColorMode, NexoraTokens> = {
     surfaceRaised: '#FFFFFF',
     surfaceMuted: '#ECEEF3',
     outline: '#E6E8EF',
+    fieldOutline: '#8A90A0',
     primary: '#6C4BF4',
     onPrimary: '#FFFFFF',
     primarySoft: '#EDE9FE',
@@ -48,7 +52,7 @@ export const tokens: Record<ColorMode, NexoraTokens> = {
     income: '#16A34A',
     expense: '#DC2626',
     warning: '#F59E0B',
-    heroGradient: ['#7C5CFA', '#5B3FD9'],
+    heroGradient: ['#7857FA', '#5B3FD9'],
     elevation: '0 1px 2px rgba(20,21,26,.04), 0 8px 24px rgba(20,21,26,.06)',
   },
   dark: {
@@ -57,8 +61,10 @@ export const tokens: Record<ColorMode, NexoraTokens> = {
     surfaceRaised: '#20232D',
     surfaceMuted: '#262A36',
     outline: '#2C303C',
-    primary: '#8B6CFF',
-    onPrimary: '#FFFFFF',
+    fieldOutline: '#6E7383',
+    // Estilo M3: violeta claro con texto oscuro, para que botones y FAB pasen 4.5:1.
+    primary: '#A48BFF',
+    onPrimary: '#14151A',
     primarySoft: '#2A2350',
     onPrimarySoft: '#C9BBFF',
     textPrimary: '#F2F3F7',
@@ -81,6 +87,13 @@ export const radii = {
   chip: 999,
   input: 14,
 } as const
+
+/**
+ * Texto e íconos sobre degradados (hero, tarjetas): blanco fijo en ambos
+ * modos. No usar onPrimary aquí: en oscuro es casi negro y el degradado sigue
+ * siendo violeta oscuro.
+ */
+export const onGradient = '#FFFFFF'
 
 export interface CategoryColor {
   key: string
@@ -121,12 +134,12 @@ export interface CardGradient {
 
 /**
  * Degradados de tarjeta física (iguales en ambos modos: la tarjeta es un
- * objeto, no una superficie). Verde, rosa, naranja y grafito se eligieron
- * oscuros para que el texto blanco pase 4.5:1 en el inicio del degradado.
+ * objeto, no una superficie). Todos pasan 4.5:1 con texto blanco en ambos
+ * extremos (tests/contrast.test.ts).
  */
 export const cardGradients: readonly CardGradient[] = [
   { key: 'blue', colors: ['#3B6FE0', '#1E3FA8'] },
-  { key: 'violet', colors: ['#8B5CF6', '#6D28D9'] },
+  { key: 'violet', colors: ['#8452F5', '#6D28D9'] },
   { key: 'green', colors: ['#047857', '#064E3B'] },
   { key: 'pink', colors: ['#DB2777', '#9D174D'] },
   { key: 'orange', colors: ['#C2410C', '#7C2D12'] },

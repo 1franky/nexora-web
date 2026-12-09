@@ -4,7 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import ContactlessIcon from '@mui/icons-material/Contactless'
 import ProgressBar from './ProgressBar'
-import { cardGradients, linearGradient, radii } from '../../theme/tokens'
+import { cardGradients, linearGradient, onGradient, radii } from '../../theme/tokens'
 import { pickByKey } from '../../theme/pickColor'
 
 interface CreditCardVisualProps {
@@ -38,7 +38,7 @@ export default function CreditCardVisual(props: CreditCardVisualProps) {
         position: 'relative',
         borderRadius: `${radii.card}px`,
         p: 2.5,
-        color: '#FFFFFF',
+        color: onGradient,
         background: linearGradient(gradient.colors),
         aspectRatio: '1.7',
         maxWidth: 420,
@@ -77,7 +77,7 @@ export default function CreditCardVisual(props: CreditCardVisualProps) {
             </Typography>
           </Box>
         </Stack>
-        <ProgressBar used={props.usedAmount} total={props.creditLimit} height={8} color="#FFFFFF" trackColor="rgba(255,255,255,0.25)" />
+        <ProgressBar used={props.usedAmount} total={props.creditLimit} height={8} color={onGradient} trackColor="rgba(255,255,255,0.25)" />
       </Box>
     </Box>
   )
