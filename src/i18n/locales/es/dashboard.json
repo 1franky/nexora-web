@@ -26,7 +26,8 @@
     "upcomingPayments": "Próximos pagos",
     "noUpcomingPayments": "No tienes pagos de tarjeta próximos.",
     "activeMsiPlans": "Planes MSI activos",
-    "monthlyInstallmentCommitment": "Compromiso mensual MSI/MCI"
+    "monthlyInstallmentCommitment": "Compromiso mensual MSI/MCI",
+    "installmentsWidget": "Compras a meses (MSI/MCI)"
   },
   "recentTransactions": {
     "heading": "Últimos movimientos",
@@ -36,7 +37,8 @@
       "description": "Descripción",
       "type": "Tipo",
       "amount": "Monto"
-    }
+    },
+    "seeAll": "Ver todos"
   },
   "transactionTypes": {
     "INCOME": "Ingreso",
@@ -64,5 +66,46 @@
     "reset": "Restablecer",
     "done": "Listo",
     "empty": "Ocultaste todos los widgets. Usa \"Personalizar\" para volver a mostrar alguno."
+  },
+  "actions": {
+    "showAmounts": "Mostrar montos",
+    "hideAmounts": "Ocultar montos",
+    "customize": "Personalizar dashboard"
+  },
+  "hero": {
+    "widget": "Resumen del mes",
+    "spentIn": "Gastado en {{month}}",
+    "expenseCount_one": "{{count}} gasto",
+    "expenseCount_other": "{{count}} gastos",
+    "income": "Ingresos del mes",
+    "balance": "Balance del mes"
+  },
+  "today": {
+    "widget": "Hoy, semana y promedio diario",
+    "today": "Hoy",
+    "week": "Esta semana",
+    "dailyAverage": "Prom. diario",
+    "elapsedDays_one": "{{count}} día",
+    "elapsedDays_other": "{{count}} días"
+  },
+  "nextCardPayment": {
+    "title": "Próximo pago de tarjeta",
+    "dueIn_zero": "Vence hoy",
+    "dueIn_one": "Vence mañana",
+    "dueIn_other": "Vence en {{count}} días",
+    "none": "No tienes pagos de tarjeta próximos."
+  },
+  "upcoming": {
+    "title": "Próximos pagos",
+    "subtitle": "Próximos 30 días",
+    "card": "Tarjeta",
+    "scheduled": "Cargo programado",
+    "empty": "Nada por pagar en los próximos 30 días."
+  },
+  "lastSevenDays": {
+    "title": "Últimos 7 días",
+    "subtitle": "Gasto por día",
+    "day": "Día",
+    "today": "Hoy"
   }
 }

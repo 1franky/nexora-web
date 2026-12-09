@@ -85,6 +85,8 @@ export default function TransactionFormDialog({ open, accounts, defaultAccountId
   const invalidateAfterMutation = () => {
     queryClient.invalidateQueries({ queryKey: ['accounts'] })
     queryClient.invalidateQueries({ queryKey: ['transactions'] })
+    // Desde W14.2 el FAB abre este diálogo en cualquier página, incluido Inicio.
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] })
   }
 
   const simpleMutation = useMutation({

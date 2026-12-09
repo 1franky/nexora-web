@@ -67,7 +67,8 @@ export function createNexoraTheme(mode: ResolvedThemeMode): Theme {
       h6: { fontWeight: 700 },
       subtitle1: { fontWeight: 600 },
       button: { textTransform: 'none', fontWeight: 600 },
-      amount: { fontWeight: 600, ...tabularNums },
+      // Tamaño explícito: dentro de un <button> (filas clickeables) no se hereda el del body.
+      amount: { fontSize: '1rem', fontWeight: 600, ...tabularNums },
       heroAmount: { fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.15, ...tabularNums },
     },
     components: {
