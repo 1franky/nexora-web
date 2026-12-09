@@ -1,31 +1,16 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Typography from '@mui/material/Typography'
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
-import CreditCardIcon from '@mui/icons-material/CreditCard'
-import PaymentsIcon from '@mui/icons-material/Payments'
-import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
-import ShoppingBagIcon from '@mui/icons-material/ShoppingBag'
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import AppCard from '../../ui/AppCard'
 import CategoryIconTile from '../../ui/CategoryIconTile'
 import MovementRow, { type AmountTone } from '../../ui/MovementRow'
 import { movementSubtitle } from '../../ui/movements'
+import { movementIcon } from '../../ui/movementIcon'
 import type { TransactionSummary } from '../../../api/dashboardApi'
 
 interface RecentMovementsCardProps {
   transactions: TransactionSummary[]
   formatAmount: (value: number) => string
   onSeeAll: () => void
-}
-
-const TYPE_ICON: Record<string, ReactNode> = {
-  INCOME: <ArrowDownwardIcon />,
-  REFUND: <ArrowDownwardIcon />,
-  EXPENSE: <ShoppingBagIcon />,
-  CREDIT_CARD_PURCHASE: <CreditCardIcon />,
-  CREDIT_CARD_PAYMENT: <PaymentsIcon />,
-  TRANSFER: <SwapHorizIcon />,
 }
 
 const INCOME_TYPES = new Set(['INCOME', 'REFUND'])
@@ -65,7 +50,7 @@ export default function RecentMovementsCard({ transactions, formatAmount, onSeeA
           return (
             <MovementRow
               key={transaction.id}
-              icon={<CategoryIconTile id={transaction.type} icon={TYPE_ICON[transaction.type] ?? <ReceiptLongIcon />} />}
+              icon={<CategoryIconTile id={transaction.type} icon={movementIcon(transaction.type)} />}
               title={transaction.description ?? transaction.merchant ?? typeLabel}
               subtitle={movementSubtitle({ date: transaction.date, method: typeLabel })}
               amount={signed(transaction.type, formatAmount(transaction.amount))}

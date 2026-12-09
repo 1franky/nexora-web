@@ -45,6 +45,15 @@ export function formatDateShort(isoDate: string): string {
   return dateFormatter.format(new Date(year, month - 1, day)).replace('.', '')
 }
 
+const dayLongFormatter = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** "2026-12-03" -> "Jueves 3 de diciembre" (encabezado de un día en Movimientos). */
+export function formatDayLong(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  const text = dayLongFormatter.format(new Date(year, month - 1, day)).replace(',', '')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 const currencyFormattersByCode = new Map<string, Intl.NumberFormat>()
 
 /**

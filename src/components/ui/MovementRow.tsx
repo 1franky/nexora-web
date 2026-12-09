@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Stack from '@mui/material/Stack'
@@ -19,7 +19,8 @@ interface MovementRowProps {
   amountTone?: AmountTone
   /** Debajo del monto (p. ej. una acción pequeña). */
   trailing?: ReactNode
-  onClick?: () => void
+  /** Recibe el evento para poder anclar un menú a la fila. */
+  onClick?: (event: MouseEvent<HTMLElement>) => void
 }
 
 const amountColor: Record<AmountTone, string> = { default: 'text.primary', income: 'success.main', expense: 'error.main' }
@@ -52,7 +53,8 @@ export default function MovementRow({ icon, title, badge, subtitle, amount, amou
   )
 
   return onClick ? (
-    <ButtonBase onClick={onClick} sx={{ width: '100%', borderRadius: 1, px: 1, mx: -1 }}>
+    // px/mx compensados: el área táctil crece hacia los lados sin mover el monto del borde de la tarjeta.
+    <ButtonBase onClick={onClick} sx={(theme) => ({ width: `calc(100% + ${theme.spacing(2)})`, borderRadius: 1, px: 1, mx: -1 })}>
       {row}
     </ButtonBase>
   ) : (

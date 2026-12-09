@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatCurrencyIn, formatMoney, formatMoneyShort } from '../src/components/dataviz/format.ts'
+import { formatCurrencyIn, formatDayLong, formatMoney, formatMoneyShort } from '../src/components/dataviz/format.ts'
 
 describe('formatMoney', () => {
   test('cero sin decimales', () => {
@@ -87,5 +87,12 @@ describe('formatMoneyShort', () => {
 
   test('negativos llevan el signo antes del símbolo', () => {
     assert.equal(formatMoneyShort(-1500), '-$1.5k')
+  })
+})
+
+describe('formatDayLong', () => {
+  test('día de la semana con mayúscula, número y mes, sin coma', () => {
+    assert.equal(formatDayLong('2026-12-03'), 'Jueves 3 de diciembre')
+    assert.equal(formatDayLong('2027-01-31'), 'Domingo 31 de enero')
   })
 })
