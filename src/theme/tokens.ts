@@ -136,3 +136,10 @@ export const cardGradients: readonly CardGradient[] = [
 export function linearGradient([from, to]: readonly [string, string]): string {
   return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`
 }
+
+/** Medidas de layout compartidas por el shell y los componentes flotantes. */
+export const layout = {
+  /** Espacio que el contenido reserva abajo en móvil para no quedar bajo la barra inferior flotante. */
+  bottomNavClearance: 96,
+  drawerWidth: 260,
+} as const

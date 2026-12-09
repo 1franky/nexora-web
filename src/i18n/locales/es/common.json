@@ -13,7 +13,9 @@
     "categories": "Categorías",
     "notifications": "Notificaciones",
     "settings": "Configuración",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "more": "Más",
+    "mainNavigation": "Navegación principal"
   },
   "theme": {
     "light": "Claro",
@@ -30,5 +32,13 @@
   },
   "errors": {
     "generic": "Ocurrió un error. Intenta de nuevo."
+  },
+  "ui": {
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "add": "Agregar",
+    "credit": "Crédito",
+    "available": "Disponible",
+    "used": "Usado"
   }
 }
