@@ -26,7 +26,7 @@ const toneColor = { default: 'text.primary', positive: 'success.main', negative:
  */
 export default function StatTile({ label, value, icon, caption, tone = 'default', onClick }: StatTileProps) {
   return (
-    <AppCard onClick={onClick} sx={{ height: '100%' }}>
+    <AppCard onClick={onClick} sx={{ height: '100%', minWidth: 0, '& .MuiCardContent-root': { p: { xs: 2, sm: 2.5 } } }}>
       {icon && (
         <Box
           aria-hidden
@@ -48,7 +48,7 @@ export default function StatTile({ label, value, icon, caption, tone = 'default'
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {label}
       </Typography>
-      <Typography variant="amount" component="p" sx={{ fontSize: '1.375rem', fontWeight: 700, color: toneColor[tone] }}>
+      <Typography variant="amount" component="p" sx={{ fontSize: { xs: '1.125rem', sm: '1.375rem' }, fontWeight: 700, color: toneColor[tone] }}>
         {value}
       </Typography>
       {caption && (
