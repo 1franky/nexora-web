@@ -1,19 +1,9 @@
-const currencyFormatter = new Intl.NumberFormat('es-MX', {
-  style: 'currency',
-  currency: 'MXN',
-  maximumFractionDigits: 0,
-})
-
 const compactCurrencyFormatter = new Intl.NumberFormat('es-MX', {
   style: 'currency',
   currency: 'MXN',
   notation: 'compact',
   maximumFractionDigits: 1,
 })
-
-export function formatCurrency(value: number): string {
-  return currencyFormatter.format(value)
-}
 
 /** Para ejes/etiquetas donde no hay espacio: $4.2K, $1.3M. */
 export function formatCurrencyCompact(value: number): string {
