@@ -61,6 +61,10 @@ describe('formatMoneyShort', () => {
     assert.equal(formatMoneyShort(0.4), '$0')
   })
 
+  test('cero no lleva signo menos', () => {
+    assert.equal(formatMoneyShort(0), '$0')
+  })
+
   test('miles con una decimal y sufijo k, sin ".0"', () => {
     assert.equal(formatMoneyShort(1500), '$1.5k')
     assert.equal(formatMoneyShort(1000), '$1k')
