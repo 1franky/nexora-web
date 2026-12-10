@@ -7,6 +7,8 @@ interface PageHeaderProps {
   title: ReactNode
   /** Línea pequeña sobre el título (p. ej. la fecha de hoy). */
   overline?: ReactNode
+  /** Línea explicativa bajo el título. */
+  subtitle?: ReactNode
   /** Antes del título (p. ej. botón de regresar). */
   leading?: ReactNode
   /** Botones circulares a la derecha. */
@@ -14,7 +16,7 @@ interface PageHeaderProps {
 }
 
 /** Cabecera de página: título grande en negrita y acciones circulares. */
-export default function PageHeader({ title, overline, leading, actions }: PageHeaderProps) {
+export default function PageHeader({ title, overline, subtitle, leading, actions }: PageHeaderProps) {
   return (
     <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, mb: 3 }}>
       {leading}
@@ -27,6 +29,11 @@ export default function PageHeader({ title, overline, leading, actions }: PageHe
         <Typography variant="h4" component="h1">
           {title}
         </Typography>
+        {subtitle && (
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+            {subtitle}
+          </Typography>
+        )}
       </Box>
       {actions && <Stack direction="row" sx={{ gap: 1 }}>{actions}</Stack>}
     </Stack>

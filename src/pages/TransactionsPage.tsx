@@ -29,6 +29,7 @@ import ScheduledChargesSection from '../components/scheduledCharges/ScheduledCha
 import { isEligibleAccount } from '../components/scheduledCharges/schedule'
 import FilterChips from '../components/ui/FilterChips'
 import PageHeader from '../components/ui/PageHeader'
+import ResponsiveLabel from '../components/ui/ResponsiveLabel'
 import PillButton from '../components/ui/PillButton'
 import SegmentedControl from '../components/ui/SegmentedControl'
 import { localTodayIso, monthKey, type YearMonth } from '../components/ui/calendar'
@@ -128,13 +129,7 @@ export default function TransactionsPage() {
         actions={
           // Además del FAB global: este propone la cuenta elegida en los filtros.
           <PillButton startIcon={<AddIcon />} onClick={() => setNewOpen(true)} disabled={activeAccounts.length === 0} aria-label={t('newTransaction')}>
-            {/* En móvil el título no cabe junto al texto completo. */}
-            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-              {t('newTransaction')}
-            </Box>
-            <Box component="span" sx={{ display: { sm: 'none' } }}>
-              {t('newTransactionShort')}
-            </Box>
+            <ResponsiveLabel full={t('newTransaction')} short={t('newTransactionShort')} />
           </PillButton>
         }
       />
