@@ -4,8 +4,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import ContactlessIcon from '@mui/icons-material/Contactless'
 import ProgressBar from './ProgressBar'
-import { cardGradients, linearGradient, onGradient, radii } from '../../theme/tokens'
-import { pickByKey } from '../../theme/pickColor'
+import { linearGradient, onGradient, radii } from '../../theme/tokens'
+import { cardGradientFor } from '../creditCards/cardsSummary'
 
 interface CreditCardVisualProps {
   /** Id de la tarjeta: decide el degradado de forma estable. */
@@ -30,7 +30,7 @@ const label = { opacity: 0.8, fontSize: '0.75rem' } as const
 /** Tarjeta de crédito como tarjeta física: degradado propio, disponible / usado y barra. */
 export default function CreditCardVisual(props: CreditCardVisualProps) {
   const { t } = useTranslation('common')
-  const gradient = pickByKey(cardGradients, props.id, props.gradientKey)
+  const gradient = cardGradientFor(props.id, props.gradientKey)
 
   return (
     <Box
