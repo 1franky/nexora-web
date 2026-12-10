@@ -38,10 +38,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout>
-      <Typography variant="h5" component="h1" gutterBottom>
-        {t('register.title')}
-      </Typography>
+    <AuthLayout title={t('register.title')}>
       <Box component="form" onSubmit={handleSubmit} noValidate>
         <Stack spacing={2}>
           {error && <Alert severity="error">{error}</Alert>}
