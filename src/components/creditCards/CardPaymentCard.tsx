@@ -12,6 +12,7 @@ import AppCard from '../ui/AppCard'
 import PillButton from '../ui/PillButton'
 import { formatDayLong, formatMoney } from '../dataviz/format'
 import { daysUntil } from '../dashboard/homeMetrics'
+import { useDueText } from './useDueText'
 
 interface CardPaymentCardProps {
   card: CreditCard
@@ -28,6 +29,7 @@ interface CardPaymentCardProps {
  */
 export default function CardPaymentCard({ card, today, onPay, onPurchase, onInstallmentPlan }: CardPaymentCardProps) {
   const { t } = useTranslation('creditCards')
+  const dueText = useDueText()
 
   return (
     <AppCard>
@@ -50,7 +52,7 @@ export default function CardPaymentCard({ card, today, onPay, onPurchase, onInst
         </Box>
       </Stack>
       {card.currentDebt > 0 && (
-        <Chip size="small" icon={<ScheduleIcon />} label={t('dueIn', { count: daysUntil(today, card.nextPaymentDueDate) })} sx={{ mt: 1 }} />
+        <Chip size="small" icon={<ScheduleIcon />} label={dueText(daysUntil(today, card.nextPaymentDueDate))} sx={{ mt: 1 }} />
       )}
       <Stack sx={{ gap: 1.25, mt: 2.5 }}>
         <PillButton fullWidth size="large" startIcon={<PaymentsIcon />} onClick={onPay}>

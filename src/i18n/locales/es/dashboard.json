@@ -94,9 +94,6 @@
   },
   "nextCardPayment": {
     "title": "Próximo pago de tarjeta",
-    "dueIn_zero": "Vence hoy",
-    "dueIn_one": "Vence mañana",
-    "dueIn_other": "Vence en {{count}} días",
     "none": "No tienes pagos de tarjeta próximos."
   },
   "upcoming": {

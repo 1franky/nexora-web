@@ -24,6 +24,8 @@
   "dueIn_zero": "Vence hoy",
   "dueIn_one": "Vence mañana",
   "dueIn_other": "Vence en {{count}} días",
+  "overdue_one": "Venció hace {{count}} día",
+  "overdue_other": "Venció hace {{count}} días",
   "cutAndPay": "Corte día {{closingDay}} · Pago {{date}}",
   "openCard": "Abrir {{name}}",
   "editCard": "Editar {{name}}",

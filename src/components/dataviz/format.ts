@@ -1,19 +1,9 @@
-const currencyFormatter = new Intl.NumberFormat('es-MX', {
-  style: 'currency',
-  currency: 'MXN',
-  maximumFractionDigits: 0,
-})
-
 const compactCurrencyFormatter = new Intl.NumberFormat('es-MX', {
   style: 'currency',
   currency: 'MXN',
   notation: 'compact',
   maximumFractionDigits: 1,
 })
-
-export function formatCurrency(value: number): string {
-  return currencyFormatter.format(value)
-}
 
 /** Para ejes/etiquetas donde no hay espacio: $4.2K, $1.3M. */
 export function formatCurrencyCompact(value: number): string {
@@ -56,26 +46,6 @@ export function formatDayLong(isoDate: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-const currencyFormattersByCode = new Map<string, Intl.NumberFormat>()
-
-/**
- * A diferencia de formatCurrency (fijo a MXN: el dashboard siempre agrega en
- * la moneda base), esto respeta la moneda propia de cada cuenta/movimiento
- * — necesario en cuanto hay más de una cuenta y no todas son MXN.
- */
-export function formatCurrencyIn(value: number, currencyCode: string): string {
-  let formatter = currencyFormattersByCode.get(currencyCode)
-  if (!formatter) {
-    try {
-      formatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: currencyCode })
-    } catch {
-      formatter = undefined
-    }
-    if (formatter) currencyFormattersByCode.set(currencyCode, formatter)
-  }
-  return formatter ? formatter.format(value) : `${value.toFixed(2)} ${currencyCode}`
-}
-
 const dateWithYearFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** "2027-03-03" -> "3 mar 2027" — cuando la fecha puede caer en otro año (p. ej. un cargo anual). */
@@ -102,6 +72,16 @@ function moneyFormatter(currency: string, decimals: 0 | 2): Intl.NumberFormat {
  * ruido de punto flotante (0.1 + 0.2, 1.999) no decida.
  */
 export function formatMoney(value: number, currency = 'MXN'): string {
+  try {
+    return formatMoneyIntl(value, currency)
+  } catch {
+    // Código de moneda que Intl no acepta (RangeError): la vista no se rompe, número y código.
+    const fixed = value.toFixed(2)
+    return `${fixed.endsWith('.00') ? value.toFixed(0) : fixed} ${currency}`
+  }
+}
+
+function formatMoneyIntl(value: number, currency: string): string {
   // Se decide con el mismo redondeo de Intl (sobre el número escrito, mitad hacia arriba):
   // multiplicar por 100 arrastra el error binario (1.005 * 100 = 100.4999…).
   const withCents = moneyFormatter(currency, 2).formatToParts(value)

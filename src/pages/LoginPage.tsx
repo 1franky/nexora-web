@@ -43,10 +43,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout>
-      <Typography variant="h5" component="h1" gutterBottom>
-        {t('login.title')}
-      </Typography>
+    <AuthLayout title={t('login.title')}>
       <Box component="form" onSubmit={handleSubmit} noValidate>
         <Stack spacing={2}>
           {successMessage && <Alert severity="success">{successMessage}</Alert>}

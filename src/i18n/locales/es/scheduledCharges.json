@@ -2,6 +2,7 @@
   "title": "Cargos programados",
   "subtitle": "Suscripciones y domiciliaciones que se registran solas cada mes o cada año.",
   "newCharge": "Nuevo cargo programado",
+  "newChargeShort": "Nuevo",
   "empty": "Todavía no tienes cargos programados. Crea uno para que tus suscripciones y domiciliaciones se registren solas.",
   "emptyForAccount": "Esta cuenta no tiene cargos programados.",
   "loadError": "No se pudieron cargar los cargos programados.",
@@ -21,14 +22,7 @@
     "FINISHED": "Terminado",
     "CANCELLED": "Cancelado"
   },
-  "columns": {
-    "name": "Nombre",
-    "account": "Cuenta",
-    "amount": "Monto",
-    "frequency": "Frecuencia",
-    "nextRun": "Próximo cargo",
-    "status": "Estado"
-  },
+  "nextRun": "Próximo cargo: {{date}}",
   "noNextRun": "—",
   "endsOn": "Hasta el {{date}}",
   "pausedReason": "Pausado automáticamente: {{reason}}",

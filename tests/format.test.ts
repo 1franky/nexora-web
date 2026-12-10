@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatCurrencyIn, formatDateShort, formatDateWithYear, formatDayLong, formatMoney, formatMoneyShort, formatMonthLong, formatMonthShort } from '../src/components/dataviz/format.ts'
+import { formatDateShort, formatDateWithYear, formatDayLong, formatMoney, formatMoneyShort, formatMonthLong, formatMonthShort } from '../src/components/dataviz/format.ts'
 
 describe('formatMoney', () => {
   test('cero sin decimales', () => {
@@ -46,23 +46,11 @@ describe('formatMoney', () => {
     assert.match(formatMoney(10, 'USD'), /^USD\s10$/)
     assert.match(formatMoney(10.5, 'USD'), /^USD\s10\.50$/)
   })
-})
 
-// Formateador previo (2 decimales fijos) que usan las páginas aún no rediseñadas: se fija su comportamiento.
-describe('formatCurrencyIn', () => {
-  test('siempre 2 decimales en la moneda de la cuenta', () => {
-    assert.equal(formatCurrencyIn(1234.5, 'MXN'), '$1,234.50')
-    assert.equal(formatCurrencyIn(95, 'MXN'), '$95.00')
-    assert.match(formatCurrencyIn(10, 'USD'), /^USD\s10\.00$/)
-  })
-
-  test('reusa el formateador ya creado para la misma moneda', () => {
-    assert.equal(formatCurrencyIn(1, 'MXN'), formatCurrencyIn(1, 'MXN'))
-  })
-
-  test('un código de moneda inválido no rompe la vista: número y código', () => {
-    assert.equal(formatCurrencyIn(12.3, 'NO-ES-MONEDA'), '12.30 NO-ES-MONEDA')
-    assert.equal(formatCurrencyIn(7, 'NO-ES-MONEDA'), '7.00 NO-ES-MONEDA')
+  test('un código de moneda inválido no rompe la vista: número y código, con la misma regla de centavos', () => {
+    assert.equal(formatMoney(12.3, 'NO-ES-MONEDA'), '12.30 NO-ES-MONEDA')
+    assert.equal(formatMoney(7, 'NO-ES-MONEDA'), '7 NO-ES-MONEDA')
+    assert.equal(formatMoney(-112.5, 'X'), '-112.50 X')
   })
 })
 
@@ -71,6 +59,10 @@ describe('formatMoneyShort', () => {
     assert.equal(formatMoneyShort(512), '$512')
     assert.equal(formatMoneyShort(202.5), '$203')
     assert.equal(formatMoneyShort(0.4), '$0')
+  })
+
+  test('cero no lleva signo menos', () => {
+    assert.equal(formatMoneyShort(0), '$0')
   })
 
   test('miles con una decimal y sufijo k, sin ".0"', () => {

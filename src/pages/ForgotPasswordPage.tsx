@@ -38,10 +38,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout>
-      <Typography variant="h5" component="h1" gutterBottom>
-        {t('forgotPassword.title')}
-      </Typography>
+    <AuthLayout title={t('forgotPassword.title')}>
       {submitted ? (
         <Stack spacing={2}>
           <Alert severity="success">{t('forgotPassword.success')}</Alert>

@@ -12,6 +12,7 @@ import CreditCardVisual from '../ui/CreditCardVisual'
 import { radii } from '../../theme/tokens'
 import { formatDateShort, formatMoney } from '../dataviz/format'
 import { daysUntil } from '../dashboard/homeMetrics'
+import { useDueText } from './useDueText'
 
 interface CreditCardListItemProps {
   card: CreditCard
@@ -23,6 +24,7 @@ interface CreditCardListItemProps {
 /** Una tarjeta de la lista: la tarjeta física (abre el detalle) y debajo vencimiento, corte/pago, deuda y editar. */
 export default function CreditCardListItem({ card, today, onOpen, onEdit }: CreditCardListItemProps) {
   const { t } = useTranslation('creditCards')
+  const dueText = useDueText()
   const money = (value: number) => formatMoney(value, card.currency)
   const archived = card.status === 'ARCHIVED'
 
@@ -46,7 +48,7 @@ export default function CreditCardListItem({ card, today, onOpen, onEdit }: Cred
           <Stack direction="row" sx={{ gap: 1, mb: 0.5, flexWrap: 'wrap' }}>
             {archived && <Chip size="small" label={t('archived')} />}
             {!archived && card.currentDebt > 0 && (
-              <Chip size="small" icon={<ScheduleIcon />} label={t('dueIn', { count: daysUntil(today, card.nextPaymentDueDate) })} />
+              <Chip size="small" icon={<ScheduleIcon />} label={dueText(daysUntil(today, card.nextPaymentDueDate))} />
             )}
           </Stack>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>

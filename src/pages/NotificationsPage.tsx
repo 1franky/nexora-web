@@ -1,18 +1,14 @@
 import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { alpha, type Theme } from '@mui/material/styles'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
-import IconButton from '@mui/material/IconButton'
+import Divider from '@mui/material/Divider'
 import Link from '@mui/material/Link'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -32,7 +28,18 @@ import {
 } from '../api/notificationsApi'
 import { getApiErrorMessage } from '../api/apiError'
 import { formatDateShort } from '../components/dataviz/format'
-import EmptyChartState from '../components/dataviz/EmptyChartState'
+import CircleIconButton from '../components/ui/CircleIconButton'
+import EmptyState from '../components/ui/EmptyState'
+import PageHeader from '../components/ui/PageHeader'
+import PillButton from '../components/ui/PillButton'
+import ResponsiveLabel from '../components/ui/ResponsiveLabel'
+import { radii } from '../theme/tokens'
+
+const TILE_TONES: Record<'unread' | 'warning' | 'read', (theme: Theme) => { bgcolor: string; color: string }> = {
+  unread: (theme) => ({ bgcolor: theme.palette.nexora.primarySoft, color: theme.palette.nexora.onPrimarySoft }),
+  warning: (theme) => ({ bgcolor: alpha(theme.palette.nexora.warning, 0.16), color: theme.palette.warning.main }),
+  read: (theme) => ({ bgcolor: theme.palette.nexora.surfaceMuted, color: theme.palette.text.disabled }),
+}
 
 function iconFor(type: NotificationType) {
   if (type === 'INSTALLMENT_DUE') return <CalendarMonthIcon />
@@ -65,22 +72,25 @@ export default function NotificationsPage() {
 
   return (
     <Box>
-      <Stack sx={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-        <Stack sx={{ flexDirection: 'row', alignItems: 'center', gap: 1.5 }}>
-          <Typography variant="h4" component="h1">
+      <PageHeader
+        title={
+          <>
             {t('title')}
-          </Typography>
-          {unreadCount > 0 && <Chip size="small" color="error" label={unreadCount} />}
-        </Stack>
-        <Button
-          variant="outlined"
-          startIcon={<DoneAllIcon />}
-          onClick={() => markAllReadMutation.mutate()}
-          disabled={unreadCount === 0 || markAllReadMutation.isPending}
-        >
-          {t('markAllRead')}
-        </Button>
-      </Stack>
+            {unreadCount > 0 && <Chip size="small" color="error" label={unreadCount} sx={{ ml: 1.5, verticalAlign: 'middle' }} />}
+          </>
+        }
+        actions={
+          <PillButton
+            tone="tonal"
+            startIcon={<DoneAllIcon />}
+            onClick={() => markAllReadMutation.mutate()}
+            disabled={unreadCount === 0 || markAllReadMutation.isPending}
+            aria-label={t('markAllRead')}
+          >
+            <ResponsiveLabel full={t('markAllRead')} short={t('markAllReadShort')} />
+          </PillButton>
+        }
+      />
 
       {markAllReadMutation.isError && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -96,22 +106,21 @@ export default function NotificationsPage() {
 
       {isError && <Alert severity="error">{t('loadError')}</Alert>}
 
-      {allNotifications && allNotifications.length === 0 && <EmptyChartState message={t('empty')} />}
+      {allNotifications && allNotifications.length === 0 && <EmptyState icon={<NotificationsIcon />} title={t('empty')} />}
 
       {allNotifications && allNotifications.length > 0 && (
-        <Paper variant="outlined">
-          <List disablePadding>
-            {allNotifications.map((notification, index) => (
+        <Card>
+          <Stack divider={<Divider flexItem />}>
+            {allNotifications.map((notification) => (
               <NotificationRow
                 key={notification.id}
                 notification={notification}
-                divider={index < allNotifications.length - 1}
                 onMarkRead={() => markReadMutation.mutate(notification.id)}
                 markingRead={markReadMutation.isPending && markReadMutation.variables === notification.id}
               />
             ))}
-          </List>
-        </Paper>
+          </Stack>
+        </Card>
       )}
     </Box>
   )
@@ -119,12 +128,10 @@ export default function NotificationsPage() {
 
 function NotificationRow({
   notification,
-  divider,
   onMarkRead,
   markingRead,
 }: {
   notification: Notification
-  divider: boolean
   onMarkRead: () => void
   markingRead: boolean
 }) {
@@ -132,50 +139,54 @@ function NotificationRow({
   const isUnread = notification.status === 'UNREAD'
   const isScheduledCharge = notification.type === 'SCHEDULED_CHARGE_POSTED' || notification.type === 'SCHEDULED_CHARGE_FAILED'
   // Un cargo que no se pudo registrar quedó pausado y requiere acción del usuario: se resalta como advertencia.
-  const iconColor = !isUnread ? 'text.disabled' : notification.type === 'SCHEDULED_CHARGE_FAILED' ? 'warning.main' : 'primary.main'
+  const tone = !isUnread ? 'read' : notification.type === 'SCHEDULED_CHARGE_FAILED' ? 'warning' : 'unread'
 
   return (
-    <ListItem
-      divider={divider}
-      sx={{ bgcolor: isUnread ? 'action.hover' : 'transparent', py: 1.5 }}
-      secondaryAction={
-        isUnread && (
-          <Tooltip title={t('markRead')}>
-            <span>
-              <IconButton edge="end" size="small" onClick={onMarkRead} disabled={markingRead} aria-label={t('markRead')}>
-                <RadioButtonUncheckedIcon fontSize="small" />
-              </IconButton>
-            </span>
-          </Tooltip>
-        )
-      }
-    >
-      <ListItemIcon sx={{ color: iconColor }}>{iconFor(notification.type)}</ListItemIcon>
-      <ListItemText
-        primary={
-          <Stack sx={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
-            <Typography variant="body1" sx={{ fontWeight: isUnread ? 600 : 400 }}>
-              {notification.title}
-            </Typography>
-            {isUnread && <Chip size="small" color="primary" label={t('unread')} />}
-          </Stack>
-        }
-        secondary={
-          <>
-            <Typography component="span" variant="body2" sx={{ color: 'text.secondary', display: 'block' }}>
-              {notification.message}
-            </Typography>
-            <Typography component="span" variant="caption" sx={{ color: 'text.disabled' }}>
-              {formatDateShort(notification.createdAt.slice(0, 10))}
-            </Typography>
-            {isScheduledCharge && (
-              <Link component={RouterLink} to="/scheduled-charges" variant="caption" sx={{ ml: 1.5 }}>
-                {t('scheduledCharges:notifications.viewLink')}
-              </Link>
-            )}
-          </>
-        }
-      />
-    </ListItem>
+    <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1.5, px: { xs: 2, sm: 2.5 }, py: 2, bgcolor: isUnread ? 'action.hover' : 'transparent' }}>
+      <Box
+        aria-hidden
+        sx={(theme) => ({
+          width: 44,
+          height: 44,
+          flexShrink: 0,
+          display: 'grid',
+          placeItems: 'center',
+          borderRadius: `${radii.iconTile}px`,
+          ...TILE_TONES[tone](theme),
+        })}
+      >
+        {iconFor(notification.type)}
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography variant="subtitle1" component="h2" sx={{ fontWeight: isUnread ? 700 : 500 }}>
+            {notification.title}
+          </Typography>
+          {isUnread && <Chip size="small" color="primary" label={t('unread')} />}
+        </Stack>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {notification.message}
+        </Typography>
+        <Stack direction="row" sx={{ alignItems: 'baseline', gap: 1.5, mt: 0.5 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            {formatDateShort(notification.createdAt.slice(0, 10))}
+          </Typography>
+          {isScheduledCharge && (
+            <Link component={RouterLink} to="/scheduled-charges" variant="caption" sx={{ fontWeight: 600 }}>
+              {t('scheduledCharges:notifications.viewLink')}
+            </Link>
+          )}
+        </Stack>
+      </Box>
+      {isUnread && (
+        <Tooltip title={t('markRead')}>
+          <span>
+            <CircleIconButton tone="muted" size={36} onClick={onMarkRead} disabled={markingRead} aria-label={t('markRead')}>
+              <RadioButtonUncheckedIcon fontSize="small" />
+            </CircleIconButton>
+          </span>
+        </Tooltip>
+      )}
+    </Stack>
   )
 }

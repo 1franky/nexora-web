@@ -23,7 +23,7 @@ import EditIcon from '@mui/icons-material/Edit'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { listInstallmentPlansForCard, payInstallment, type Installment, type InstallmentPlan } from '../../api/installmentsApi'
 import { getApiErrorMessage } from '../../api/apiError'
-import { formatCurrencyIn, formatDateShort } from '../dataviz/format'
+import { formatDateShort, formatMoney } from '../dataviz/format'
 import EmptyChartState from '../dataviz/EmptyChartState'
 import EditInstallmentPlanDialog from './EditInstallmentPlanDialog'
 
@@ -80,7 +80,7 @@ export default function InstallmentPlansSection({ cardId, currency }: Installmen
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
             <Stack sx={{ flexDirection: 'row', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', width: '100%', pr: 1 }}>
               <Chip size="small" label={t(`installments.planTypes.${plan.planType}`)} color={plan.planType === 'MCI' ? 'warning' : 'default'} />
-              <Typography sx={{ fontWeight: 600 }}>{formatCurrencyIn(plan.totalAmount, currency)}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>{formatMoney(plan.totalAmount, currency)}</Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {t('installments.paidOf', { paid: plan.installmentsPaid, total: plan.installmentCount })}
               </Typography>
@@ -105,8 +105,8 @@ export default function InstallmentPlansSection({ cardId, currency }: Installmen
           </AccordionSummary>
           <AccordionDetails>
             <Stack sx={{ flexDirection: 'row', gap: 3, flexWrap: 'wrap', mb: 2 }}>
-              <SummaryItem label={t('installments.installmentAmount')} value={formatCurrencyIn(plan.installmentAmount, currency)} />
-              <SummaryItem label={t('installments.financedBalance')} value={formatCurrencyIn(plan.financedBalance, currency)} />
+              <SummaryItem label={t('installments.installmentAmount')} value={formatMoney(plan.installmentAmount, currency)} />
+              <SummaryItem label={t('installments.financedBalance')} value={formatMoney(plan.financedBalance, currency)} />
               <SummaryItem
                 label={t('installments.nextInstallment')}
                 value={plan.nextInstallment ? formatDateShort(plan.nextInstallment.dueDate) : t('installments.noNextInstallment')}
@@ -131,7 +131,7 @@ export default function InstallmentPlansSection({ cardId, currency }: Installmen
                       <TableCell>{installment.number}</TableCell>
                       <TableCell>{formatDateShort(installment.dueDate)}</TableCell>
                       <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {formatCurrencyIn(installment.amount, currency)}
+                        {formatMoney(installment.amount, currency)}
                       </TableCell>
                       <TableCell>
                         <Chip

@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
-import EmptyChartState from '../components/dataviz/EmptyChartState'
+import EventRepeatIcon from '@mui/icons-material/EventRepeat'
+import EmptyState from '../components/ui/EmptyState'
+import PageHeader from '../components/ui/PageHeader'
+import PillButton from '../components/ui/PillButton'
+import ResponsiveLabel from '../components/ui/ResponsiveLabel'
 import ScheduledChargeFormDialog from '../components/scheduledCharges/ScheduledChargeFormDialog'
 import ScheduledChargesList from '../components/scheduledCharges/ScheduledChargesList'
 import { useScheduledCharges } from '../components/scheduledCharges/useScheduledCharges'
@@ -20,19 +21,15 @@ export default function ScheduledChargesPage() {
 
   return (
     <Box>
-      <Stack sx={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Typography variant="h4" component="h1">
-            {t('title')}
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('subtitle')}
-          </Typography>
-        </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-          {t('newCharge')}
-        </Button>
-      </Stack>
+      <PageHeader
+        title={t('title')}
+        subtitle={t('subtitle')}
+        actions={
+          <PillButton startIcon={<AddIcon />} onClick={() => setCreateOpen(true)} aria-label={t('newCharge')}>
+            <ResponsiveLabel full={t('newCharge')} short={t('newChargeShort')} />
+          </PillButton>
+        }
+      />
 
       {isLoading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
@@ -42,7 +39,7 @@ export default function ScheduledChargesPage() {
 
       {isError && <Alert severity="error">{t('loadError')}</Alert>}
 
-      {charges && charges.length === 0 && <EmptyChartState message={t('empty')} />}
+      {charges && charges.length === 0 && <EmptyState icon={<EventRepeatIcon />} title={t('empty')} />}
 
       {charges && charges.length > 0 && <ScheduledChargesList charges={charges} />}
 
