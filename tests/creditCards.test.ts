@@ -60,6 +60,11 @@ describe('cardsSummary', () => {
     assert.deepEqual(summary.nextPayment, { cardId: 'bbva', name: 'BBVA Azul', date: '2026-12-11', amount: 4_850, daysLeft: 8 })
   })
 
+  test('una deuda de centavos también cuenta para el próximo pago', () => {
+    const [summary] = cardsSummary([card('centavos', { currentDebt: 0.5, nextPaymentDueDate: '2026-12-04' })], TODAY)
+    assert.equal(summary.nextPayment?.cardId, 'centavos')
+  })
+
   test('sin deuda no hay próximo pago', () => {
     const [summary] = cardsSummary([card('a'), card('b')], TODAY)
     assert.equal(summary.nextPayment, null)
