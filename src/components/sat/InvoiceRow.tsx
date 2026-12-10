@@ -44,7 +44,7 @@ export default function InvoiceRow({ invoice, downloading, onDownload }: Invoice
       <CategoryIconTile icon={<ReceiptLongIcon />} id={counterpartRfc} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1.5 }}>
-          <Typography variant="subtitle1" component="h3" noWrap>
+          <Typography variant="subtitle1" component="h3" sx={{ overflowWrap: 'anywhere' }}>
             {invoice.nombreEmisor ?? '—'}
           </Typography>
           <Typography variant="amount" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
