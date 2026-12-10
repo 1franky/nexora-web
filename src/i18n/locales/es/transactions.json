@@ -1,12 +1,31 @@
 {
   "heading": "Movimientos",
   "newTransaction": "Nuevo movimiento",
+  "newTransactionShort": "Nuevo",
   "accountSelectorLabel": "Cuenta",
   "allAccounts": "Todas las cuentas",
-  "empty": "Todavía no hay movimientos.",
   "loadError": "No se pudieron cargar los movimientos.",
   "needsAccount": "Necesitas una cuenta antes de registrar movimientos.",
   "createAccountLink": "Crear una cuenta",
+  "views": {
+    "label": "Vista de movimientos",
+    "calendar": "Calendario",
+    "list": "Día"
+  },
+  "search": "Buscar movimiento",
+  "emptyMonth": "No hay movimientos en este mes.",
+  "noResults": "Ningún movimiento coincide con la búsqueda.",
+  "calendar": {
+    "weekdays": "L,M,M,J,V,S,D",
+    "monthTotal": "Total del mes",
+    "daysWithSpending": "Días con gastos",
+    "pickDay": "Toca un día para ver sus movimientos."
+  },
+  "day": {
+    "today": "Hoy",
+    "total": "Total",
+    "empty": "Sin movimientos este día."
+  },
   "types": {
     "INCOME": "Ingreso",
     "EXPENSE": "Gasto",
@@ -16,16 +35,6 @@
     "REFUND": "Reembolso",
     "ADJUSTMENT": "Ajuste"
   },
-  "columns": {
-    "date": "Fecha",
-    "account": "Cuenta",
-    "type": "Tipo",
-    "category": "Categoría",
-    "description": "Descripción",
-    "relatedAccount": "Cuenta relacionada",
-    "amount": "Monto"
-  },
-  "noCategory": "Sin categoría",
   "dialog": {
     "title": "Nuevo movimiento",
     "kindIncome": "Ingreso",

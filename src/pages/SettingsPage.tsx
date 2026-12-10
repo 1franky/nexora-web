@@ -6,12 +6,17 @@ import CardContent from '@mui/material/CardContent'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
+import PaletteIcon from '@mui/icons-material/Palette'
+import PersonIcon from '@mui/icons-material/Person'
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
+import TranslateIcon from '@mui/icons-material/Translate'
 import { useAuth } from '../auth/AuthContext'
 import { useThemeMode, type ThemeMode } from '../theme/ThemeModeContext'
 import SatConnectionSection from '../components/sat/SatConnectionSection'
+import PageHeader from '../components/ui/PageHeader'
+import SegmentedControl from '../components/ui/SegmentedControl'
+import { radii } from '../theme/tokens'
 
 const THEME_OPTIONS: ThemeMode[] = ['light', 'dark']
 
@@ -20,42 +25,33 @@ export default function SettingsPage() {
   const { user } = useAuth()
   const { mode, setMode } = useThemeMode()
 
+  const themeOptions = THEME_OPTIONS.map((option) => ({ value: option, label: t(`common:theme.${option}`) }))
+
   return (
     <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {t('title')}
-      </Typography>
+      <PageHeader title={t('title')} />
 
-      <Stack spacing={3} sx={{ maxWidth: 640, mt: 3 }}>
-        <SectionCard title={t('account.heading')}>
+      <Stack spacing={3} sx={{ maxWidth: 640 }}>
+        <SectionCard icon={<PersonIcon />} title={t('account.heading')}>
           <Stack spacing={1.5}>
             <Field label={t('account.name')} value={user?.displayName ?? '—'} />
             <Field label={t('account.email')} value={user?.email ?? '—'} />
           </Stack>
         </SectionCard>
 
-        <SectionCard title={t('appearance.heading')} subtitle={t('appearance.subtitle')}>
-          <ToggleButtonGroup
-            exclusive
-            value={mode}
-            onChange={(_event, value: ThemeMode | null) => value && setMode(value)}
-            aria-label={t('appearance.heading')}
-          >
-            {THEME_OPTIONS.map((option) => (
-              <ToggleButton key={option} value={option}>
-                {t(`common:theme.${option}`)}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
+        <SectionCard icon={<PaletteIcon />} title={t('appearance.heading')} subtitle={t('appearance.subtitle')}>
+          <Box sx={{ maxWidth: 320 }}>
+            <SegmentedControl<ThemeMode> options={themeOptions} value={mode} onChange={setMode} aria-label={t('appearance.heading')} />
+          </Box>
         </SectionCard>
 
-        <SectionCard title={t('language.heading')} subtitle={t('language.subtitle')}>
+        <SectionCard icon={<TranslateIcon />} title={t('language.heading')} subtitle={t('language.subtitle')}>
           <TextField select value="es" disabled fullWidth size="small" sx={{ maxWidth: 240 }}>
             <MenuItem value="es">Español</MenuItem>
           </TextField>
         </SectionCard>
 
-        <SectionCard title={t('sat:connection.heading')} subtitle={t('sat:connection.subtitle')}>
+        <SectionCard icon={<ReceiptLongIcon />} title={t('sat:connection.heading')} subtitle={t('sat:connection.subtitle')}>
           <SatConnectionSection />
         </SectionCard>
       </Stack>
@@ -63,19 +59,38 @@ export default function SettingsPage() {
   )
 }
 
-function SectionCard({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+function SectionCard({ icon, title, subtitle, children }: { icon: ReactNode; title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <Card variant="outlined">
+    <Card>
       <CardContent>
-        <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
-          {title}
-        </Typography>
-        {subtitle && (
-          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-            {subtitle}
-          </Typography>
-        )}
-        <Box sx={{ mt: subtitle ? 0 : 2 }}>{children}</Box>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, mb: 2 }}>
+          <Box
+            aria-hidden
+            sx={(theme) => ({
+              width: 40,
+              height: 40,
+              flexShrink: 0,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: `${radii.iconTile}px`,
+              bgcolor: theme.palette.nexora.primarySoft,
+              color: theme.palette.nexora.onPrimarySoft,
+            })}
+          >
+            {icon}
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle1" component="h2">
+              {title}
+            </Typography>
+            {subtitle && (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+        </Stack>
+        {children}
       </CardContent>
     </Card>
   )
@@ -87,7 +102,9 @@ function Field({ label, value }: { label: string; value: string }) {
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {label}
       </Typography>
-      <Typography variant="body1">{value}</Typography>
+      <Typography variant="body1" sx={{ overflowWrap: 'anywhere' }}>
+        {value}
+      </Typography>
     </Box>
   )
 }

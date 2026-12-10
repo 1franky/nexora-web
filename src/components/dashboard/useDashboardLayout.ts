@@ -1,29 +1,23 @@
 import { useMemo, useState } from 'react'
-import { WIDGET_BY_ID, WIDGET_IDS, type WidgetId } from './widgetDefinitions'
+import { WIDGET_DEFINITIONS, type WidgetId } from './widgetDefinitions'
+import { mergeWithDefaults, type LayoutEntry } from './layout'
 
-export interface WidgetLayoutEntry {
-  id: WidgetId
-  visible: boolean
-}
+export type WidgetLayoutEntry = LayoutEntry<WidgetId>
 
 const STORAGE_KEY = 'nexora.dashboardWidgets'
 
 function defaultLayout(): WidgetLayoutEntry[] {
-  return WIDGET_IDS.map((id) => ({ id, visible: true }))
+  return WIDGET_DEFINITIONS.map((widget) => ({ id: widget.id, visible: widget.defaultVisible }))
 }
 
+/**
+ * Widgets que el usuario nunca configuró (agregados en una versión posterior
+ * de la app) entran en su posición por defecto — ver mergeWithDefaults.
+ */
 function readStoredLayout(): WidgetLayoutEntry[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return defaultLayout()
-    const parsed = JSON.parse(raw) as WidgetLayoutEntry[]
-    const stored = parsed.filter((entry) => entry && WIDGET_BY_ID[entry.id])
-    // Widgets que el usuario nunca configuró (agregados en una versión
-    // posterior de la app) se agregan al final, visibles por defecto — así
-    // una preferencia ya guardada nunca "pierde" widgets nuevos.
-    const knownIds = new Set(stored.map((entry) => entry.id))
-    const missing = WIDGET_IDS.filter((id) => !knownIds.has(id)).map((id) => ({ id, visible: true }))
-    return [...stored, ...missing]
+    return mergeWithDefaults<WidgetId>(raw ? JSON.parse(raw) : null, defaultLayout())
   } catch {
     return defaultLayout()
   }

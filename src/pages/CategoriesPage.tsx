@@ -3,15 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import Grid from '@mui/material/Grid'
-import IconButton from '@mui/material/IconButton'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemText from '@mui/material/ListItemText'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -27,9 +22,15 @@ import {
   type CategoryType,
 } from '../api/categoriesApi'
 import { getApiErrorMessage } from '../api/apiError'
-import EmptyChartState from '../components/dataviz/EmptyChartState'
 import QuickCreateCategoryDialog from '../components/transactions/QuickCreateCategoryDialog'
 import RenameCategoryDialog from '../components/categories/RenameCategoryDialog'
+import AppCard from '../components/ui/AppCard'
+import CategoryIconTile from '../components/ui/CategoryIconTile'
+import CircleIconButton from '../components/ui/CircleIconButton'
+import EmptyState from '../components/ui/EmptyState'
+import PageHeader from '../components/ui/PageHeader'
+import PillButton from '../components/ui/PillButton'
+import { movementIcon } from '../components/ui/movementIcon'
 
 export default function CategoriesPage() {
   const { t } = useTranslation('categories')
@@ -73,9 +74,7 @@ export default function CategoriesPage() {
 
   return (
     <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {t('title')}
-      </Typography>
+      <PageHeader title={t('title')} />
 
       {mutationError && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setMutationError(null)}>
@@ -92,7 +91,7 @@ export default function CategoriesPage() {
       {isError && <Alert severity="error">{t('loadError')}</Alert>}
 
       {categories && (
-        <Grid container spacing={2} sx={{ mt: 0.5 }}>
+        <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 6 }}>
             <CategorySection
               heading={t('expenses')}
@@ -153,70 +152,62 @@ function CategorySection({
   const { t } = useTranslation('categories')
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
-      <Stack sx={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-        <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
-          {heading}
-        </Typography>
-        <Button size="small" startIcon={<AddIcon />} onClick={onCreate}>
+    <AppCard
+      sx={{ height: '100%' }}
+      title={heading}
+      action={
+        <PillButton tone="tonal" size="small" startIcon={<AddIcon />} onClick={onCreate}>
           {t('newCategory')}
-        </Button>
-      </Stack>
-
+        </PillButton>
+      }
+    >
       {categories.length === 0 ? (
-        <EmptyChartState message={emptyMessage} />
+        <EmptyState title={emptyMessage} />
       ) : (
-        <List disablePadding>
+        <Stack divider={<Divider flexItem />}>
           {categories.map((category) => {
             const isArchived = category.status === 'ARCHIVED'
             const isPending = pendingId === category.id
             return (
-              <ListItem
-                key={category.id}
-                divider
-                sx={{ opacity: isArchived ? 0.6 : 1, pl: 0 }}
-                secondaryAction={
-                  <Stack direction="row" spacing={0.5}>
-                    <Tooltip title={t('rename')}>
+              <Stack key={category.id} direction="row" sx={{ alignItems: 'center', gap: 1.5, py: 1.25, opacity: isArchived ? 0.6 : 1 }}>
+                <CategoryIconTile icon={movementIcon(category.type)} id={category.id} size={40} />
+                <Stack direction="row" sx={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Typography variant="body1" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+                    {category.name}
+                  </Typography>
+                  {isArchived && <Chip size="small" label={t('archived')} />}
+                </Stack>
+                <Stack direction="row" sx={{ gap: 1 }}>
+                  <Tooltip title={t('rename')}>
+                    <span>
+                      <CircleIconButton tone="muted" size={36} onClick={() => onRename(category)} disabled={isPending} aria-label={t('rename')}>
+                        <EditIcon fontSize="small" />
+                      </CircleIconButton>
+                    </span>
+                  </Tooltip>
+                  {isArchived ? (
+                    <Tooltip title={t('activate')}>
                       <span>
-                        <IconButton size="small" onClick={() => onRename(category)} disabled={isPending} aria-label={t('rename')}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
+                        <CircleIconButton tone="muted" size={36} onClick={() => onActivate(category)} disabled={isPending} aria-label={t('activate')}>
+                          <UnarchiveIcon fontSize="small" />
+                        </CircleIconButton>
                       </span>
                     </Tooltip>
-                    {isArchived ? (
-                      <Tooltip title={t('activate')}>
-                        <span>
-                          <IconButton size="small" onClick={() => onActivate(category)} disabled={isPending} aria-label={t('activate')}>
-                            <UnarchiveIcon fontSize="small" />
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                    ) : (
-                      <Tooltip title={t('archive')}>
-                        <span>
-                          <IconButton size="small" onClick={() => onArchive(category)} disabled={isPending} aria-label={t('archive')}>
-                            <ArchiveIcon fontSize="small" />
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                    )}
-                  </Stack>
-                }
-              >
-                <ListItemText
-                  primary={
-                    <Stack sx={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="body1">{category.name}</Typography>
-                      {isArchived && <Chip size="small" label={t('archived')} />}
-                    </Stack>
-                  }
-                />
-              </ListItem>
+                  ) : (
+                    <Tooltip title={t('archive')}>
+                      <span>
+                        <CircleIconButton tone="muted" size={36} onClick={() => onArchive(category)} disabled={isPending} aria-label={t('archive')}>
+                          <ArchiveIcon fontSize="small" />
+                        </CircleIconButton>
+                      </span>
+                    </Tooltip>
+                  )}
+                </Stack>
+              </Stack>
             )
           })}
-        </List>
+        </Stack>
       )}
-    </Paper>
+    </AppCard>
   )
 }

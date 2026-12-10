@@ -1,60 +1,61 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
 import TuneIcon from '@mui/icons-material/Tune'
-import { useAuth } from '../auth/AuthContext'
-import { getDashboardSummary } from '../api/dashboardApi'
-import StatTile from '../components/dataviz/StatTile'
+import VisibilityIcon from '@mui/icons-material/Visibility'
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
+import TodayIcon from '@mui/icons-material/Today'
+import DateRangeIcon from '@mui/icons-material/DateRange'
+import SpeedIcon from '@mui/icons-material/Speed'
+import { getDashboardSummary, type DashboardSummary } from '../api/dashboardApi'
+import { listTransactions } from '../api/transactionsApi'
+import { useScheduledCharges } from '../components/scheduledCharges/useScheduledCharges'
+import StatTile from '../components/ui/StatTile'
+import HeroSummaryCard from '../components/ui/HeroSummaryCard'
+import PageHeader from '../components/ui/PageHeader'
+import CircleIconButton from '../components/ui/CircleIconButton'
+import MonthSwitcher from '../components/ui/MonthSwitcher'
+import { localTodayIso, type YearMonth } from '../components/ui/calendar'
 import ChartCard from '../components/dataviz/ChartCard'
 import RankedBarChart from '../components/dataviz/RankedBarChart'
 import MonthlyBarChart from '../components/dataviz/MonthlyBarChart'
 import TrendLineChart from '../components/dataviz/TrendLineChart'
 import EmptyChartState from '../components/dataviz/EmptyChartState'
-import { formatCurrency, formatCurrencyCompact, formatDateShort, formatMonthLong } from '../components/dataviz/format'
+import { formatCurrencyCompact, formatMoney, formatMonthLong } from '../components/dataviz/format'
 import { WIDGET_BY_ID, type WidgetId } from '../components/dashboard/widgetDefinitions'
 import { useDashboardLayout } from '../components/dashboard/useDashboardLayout'
 import CustomizeDashboardDialog from '../components/dashboard/CustomizeDashboardDialog'
+import { dayPartOf, lastDays, spendingSummary, upcomingFromScheduledCharges, upcomingWithin, type UpcomingPayment } from '../components/dashboard/homeMetrics'
+import LastDaysChart from '../components/dashboard/widgets/LastDaysChart'
+import NextCardPaymentCard from '../components/dashboard/widgets/NextCardPaymentCard'
+import UpcomingPaymentsCard from '../components/dashboard/widgets/UpcomingPaymentsCard'
+import RecentMovementsCard from '../components/dashboard/widgets/RecentMovementsCard'
 
-function currentMonth(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+const HIDDEN_AMOUNT = '$ ••••'
+/** El API manda 10; en Inicio bastan unos pocos (la lista completa está en Movimientos). */
+const RECENT_LIMIT = 6
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+const longDate = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+const monthName = new Intl.DateTimeFormat('es-MX', { month: 'long' })
+
+function toYearMonth(isoDate: string): YearMonth {
+  return { year: Number(isoDate.slice(0, 4)), month: Number(isoDate.slice(5, 7)) }
 }
 
-/**
- * "yyyy-MM" completo y con mes 01-12. El input nativo `type="month"` no
- * garantiza esto en cada onChange: mientras se edita (p. ej. al borrar el
- * mes para escribir uno nuevo) puede reportar "" o un valor intermedio —
- * varía por navegador. Sin este filtro, ese valor a medio escribir se
- * manda tal cual a la API (`?month=...`), que responde 400 ante cualquier
- * mes fuera de 01-12 o mal formado, y la página lo muestra como un error
- * genérico en vez de simplemente esperar a que termines de escribir.
- */
-const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
-
-function isCompleteMonth(value: string): boolean {
-  return MONTH_PATTERN.test(value)
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+const monthKey = ({ year, month }: YearMonth) => `${year}-${String(month).padStart(2, '0')}`
 
 const GRID_SIZE = {
   quarter: { xs: 6, sm: 4, md: 3 },
@@ -63,28 +64,21 @@ const GRID_SIZE = {
 
 export default function DashboardPage() {
   const { t } = useTranslation('dashboard')
-  const { user } = useAuth()
   const navigate = useNavigate()
-  // `monthInput` es lo que el campo muestra, siempre (para no pelear con la
-  // edición nativa); `committedMonth` es lo que de verdad dispara la
-  // consulta, y solo avanza cuando monthInput es un mes completo y válido.
-  const [monthInput, setMonthInput] = useState(currentMonth())
-  const [committedMonth, setCommittedMonth] = useState(currentMonth())
+  const today = localTodayIso()
+  const [month, setMonth] = useState<YearMonth>(() => toYearMonth(today))
+  const [amountsHidden, setAmountsHidden] = useState(false)
   const [customizeOpen, setCustomizeOpen] = useState(false)
   const { layout, visibleWidgetIds, toggleVisible, move, resetToDefault } = useDashboardLayout()
 
-  const handleMonthChange = (value: string) => {
-    setMonthInput(value)
-    if (isCompleteMonth(value)) {
-      setCommittedMonth(value)
-    }
-  }
-
   const { data, isLoading, isFetching, isError } = useQuery({
-    queryKey: ['dashboard', committedMonth],
-    queryFn: () => getDashboardSummary(committedMonth),
+    queryKey: ['dashboard', monthKey(month)],
+    queryFn: () => getDashboardSummary(monthKey(month)),
     placeholderData: keepPreviousData,
   })
+  // Misma queryKey que Movimientos con "todas las cuentas": se comparte el caché.
+  const { data: transactions = [] } = useQuery({ queryKey: ['transactions', undefined], queryFn: () => listTransactions() })
+  const { data: scheduledCharges = [] } = useScheduledCharges()
 
   if (isLoading) {
     return (
@@ -98,232 +92,58 @@ export default function DashboardPage() {
     return <Alert severity="error">{t('common:errors.generic')}</Alert>
   }
 
-  // Alias con tipo propio (no unión con undefined): la nota de TS sobre
-  // `data` en el closure de renderWidget no sobrevive al chequeo de arriba.
-  const dashboard = data
-
-  function renderWidget(id: WidgetId) {
-    switch (id) {
-      case 'netWorth':
-        return <StatTile label={t('netWorth')} value={formatCurrency(dashboard.netWorth)} />
-      case 'availableBalance':
-        return (
-          <StatTile
-            label={t('availableBalance')}
-            value={formatCurrency(dashboard.availableBalance)}
-            onClick={() => navigate('/accounts')}
-          />
-        )
-      case 'creditCardDebt':
-        return (
-          <StatTile
-            label={t('creditCardDebt')}
-            value={formatCurrency(dashboard.creditCardDebt)}
-            onClick={() => navigate('/credit-cards')}
-          />
-        )
-      case 'availableCredit':
-        return <StatTile label={t('availableCredit')} value={formatCurrency(dashboard.availableCredit)} />
-      case 'incomeThisMonth':
-        return <StatTile label={t('monthSummary.incomeThisMonth')} value={formatCurrency(dashboard.incomeThisMonth)} />
-      case 'expenseThisMonth':
-        return (
-          <StatTile
-            label={t('monthSummary.expenseThisMonth')}
-            value={formatCurrency(dashboard.expenseThisMonth)}
-            onClick={() => navigate('/transactions')}
-          />
-        )
-      case 'monthlyBalance':
-        return (
-          <StatTile
-            label={t('monthSummary.monthlyBalance')}
-            value={formatCurrency(dashboard.monthlyBalance)}
-            tone={dashboard.monthlyBalance >= 0 ? 'positive' : 'negative'}
-          />
-        )
-      case 'expensesByCategory':
-        return (
-          <ChartCard
-            title={t('monthSummary.expensesByCategory')}
-            renderChart={() => (
-              <RankedBarChart
-                data={dashboard.expensesByCategory.map((c) => ({ id: c.categoryId, label: c.categoryName, value: c.amount }))}
-                formatValue={formatCurrencyCompact}
-                emptyMessage={t('monthSummary.noExpenses')}
-              />
-            )}
-            renderTable={() => (
-              <CategoryTable rows={dashboard.expensesByCategory} categoryLabel={t('table.category')} amountLabel={t('table.amount')} />
-            )}
-          />
-        )
-      case 'incomeByCategory':
-        return (
-          <ChartCard
-            title={t('monthSummary.incomeByCategory')}
-            renderChart={() => (
-              <RankedBarChart
-                data={dashboard.incomeByCategory.map((c) => ({ id: c.categoryId, label: c.categoryName, value: c.amount }))}
-                formatValue={formatCurrencyCompact}
-                emptyMessage={t('monthSummary.noIncome')}
-              />
-            )}
-            renderTable={() => (
-              <CategoryTable rows={dashboard.incomeByCategory} categoryLabel={t('table.category')} amountLabel={t('table.amount')} />
-            )}
-          />
-        )
-      case 'netWorthEvolution':
-        return (
-          <ChartCard
-            title={t('trends.netWorthEvolution')}
-            subtitle={t('trends.netWorthEvolutionSubtitle')}
-            renderChart={() => (
-              <TrendLineChart data={dashboard.netWorthEvolution} formatValue={formatCurrencyCompact} ariaLabel={t('trends.netWorthEvolution')} />
-            )}
-            renderTable={() => <MonthlyTable rows={dashboard.netWorthEvolution} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
-          />
-        )
-      case 'expenseEvolution':
-        return (
-          <ChartCard
-            title={t('trends.expenseEvolution')}
-            subtitle={t('trends.expenseEvolutionSubtitle')}
-            renderChart={() => <MonthlyBarChart data={dashboard.expenseEvolution} formatValue={formatCurrencyCompact} />}
-            renderTable={() => <MonthlyTable rows={dashboard.expenseEvolution} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
-          />
-        )
-      case 'upcomingPayments':
-        return (
-          <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
-            <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
-              {t('creditCards.upcomingPayments')}
-            </Typography>
-            {dashboard.upcomingPayments.length === 0 ? (
-              <EmptyChartState message={t('creditCards.noUpcomingPayments')} />
-            ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {dashboard.upcomingPayments.map((payment) => (
-                  <Box
-                    key={payment.creditCardId}
-                    onClick={() => navigate(`/credit-cards/${payment.creditCardId}`)}
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      cursor: 'pointer',
-                      borderRadius: 1,
-                      mx: -1,
-                      px: 1,
-                      '&:hover': { bgcolor: 'action.hover' },
-                    }}
-                  >
-                    <Box>
-                      <Typography variant="body2">{payment.creditCardName}</Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        {t('table.dueDate')}: {formatDateShort(payment.dueDate)}
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
-                      {formatCurrency(payment.expectedPayment)}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            )}
-            <Grid container spacing={2} sx={{ mt: 2 }}>
-              <Grid size={6}>
-                <StatTile label={t('creditCards.activeMsiPlans')} value={String(dashboard.activeMsiPlansCount)} />
-              </Grid>
-              <Grid size={6}>
-                <StatTile
-                  label={t('creditCards.monthlyInstallmentCommitment')}
-                  value={formatCurrency(dashboard.monthlyInstallmentCommitment)}
-                />
-              </Grid>
-            </Grid>
-          </Paper>
-        )
-      case 'recentTransactions':
-        return (
-          <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
-            <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
-              {t('recentTransactions.heading')}
-            </Typography>
-            {dashboard.recentTransactions.length === 0 ? (
-              <EmptyChartState message={t('recentTransactions.empty')} />
-            ) : (
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>{t('recentTransactions.columns.date')}</TableCell>
-                      <TableCell>{t('recentTransactions.columns.type')}</TableCell>
-                      <TableCell align="right">{t('recentTransactions.columns.amount')}</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {dashboard.recentTransactions.map((transaction) => (
-                      <TableRow key={transaction.id}>
-                        <TableCell>{formatDateShort(transaction.date)}</TableCell>
-                        <TableCell>
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            label={t(`transactionTypes.${transaction.type}`, { defaultValue: transaction.type })}
-                          />
-                        </TableCell>
-                        <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                          {formatCurrency(transaction.amount)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </Paper>
-        )
-      default:
-        return null
-    }
-  }
+  const renderers = buildRenderers({
+    dashboard: data,
+    summary: spendingSummary(transactions, today, month),
+    sevenDays: lastDays(transactions, today),
+    upcoming: upcomingWithin(
+      [
+        ...data.upcomingPayments.map((payment): UpcomingPayment => ({
+          kind: 'card',
+          id: payment.creditCardId,
+          name: payment.creditCardName,
+          date: payment.dueDate,
+          amount: payment.expectedPayment,
+          currency: 'MXN',
+        })),
+        ...upcomingFromScheduledCharges(scheduledCharges),
+      ],
+      today,
+    ),
+    today,
+    monthLabel: monthName.format(new Date(month.year, month.month - 1, 1)),
+    format: amountFormatters(amountsHidden),
+    t,
+    navigate,
+  })
 
   return (
     <Box sx={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 0.15s ease' }}>
-      <Stack sx={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
-        <div>
-          <Typography variant="h4" component="h1" gutterBottom>
-            {t('title')}
-          </Typography>
-          <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3 }}>
-            {t('greeting', { name: user?.displayName })}
-          </Typography>
-        </div>
-        <Button variant="outlined" startIcon={<TuneIcon />} onClick={() => setCustomizeOpen(true)}>
-          {t('customize.button')}
-        </Button>
-      </Stack>
+      <PageHeader
+        overline={capitalize(longDate.format(new Date(`${today}T12:00:00`)))}
+        title={t(`greeting.${dayPartOf(new Date().getHours())}`)}
+        actions={
+          <>
+            <AmountsVisibilityButton hidden={amountsHidden} onToggle={() => setAmountsHidden((hidden) => !hidden)} />
+            <CircleIconButton aria-label={t('actions.customize')} onClick={() => setCustomizeOpen(true)}>
+              <TuneIcon />
+            </CircleIconButton>
+          </>
+        }
+      />
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-        <TextField
-          type="month"
-          size="small"
-          label={t('monthSummary.monthLabel')}
-          value={monthInput}
-          onChange={(event) => handleMonthChange(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
+      <Box sx={{ maxWidth: 420, mb: 3 }}>
+        <MonthSwitcher value={month} onChange={setMonth} />
       </Box>
 
       {visibleWidgetIds.length === 0 ? (
         <EmptyChartState message={t('customize.empty')} />
       ) : (
-        <Grid container spacing={2}>
+        // Arriba, no estiradas: una tarjeta corta junto a una lista larga no debe crecer con huecos.
+        <Grid container spacing={2} sx={{ alignItems: 'flex-start' }}>
           {visibleWidgetIds.map((id) => (
             <Grid key={id} size={GRID_SIZE[WIDGET_BY_ID[id].size]}>
-              {renderWidget(id)}
+              {renderers[id]()}
             </Grid>
           ))}
         </Grid>
@@ -341,30 +161,155 @@ export default function DashboardPage() {
   )
 }
 
-function CategoryTable({
-  rows,
-  categoryLabel,
-  amountLabel,
-}: {
-  rows: { categoryId: string; categoryName: string; amount: number }[]
-  categoryLabel: string
-  amountLabel: string
-}) {
+/** Ocultar montos es solo de esta vista (no se guarda): útil al enseñar la pantalla. */
+function amountFormatters(hidden: boolean) {
+  const masked = (format: (value: number) => string, mask = HIDDEN_AMOUNT) => (value: number) => (hidden ? mask : format(value))
+  return {
+    money: masked((value) => formatMoney(value)),
+    compact: masked(formatCurrencyCompact, '••'),
+    inCurrency: (value: number, currency: string) => (hidden ? HIDDEN_AMOUNT : formatMoney(value, currency)),
+  }
+}
+
+function AmountsVisibilityButton({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
+  const { t } = useTranslation('dashboard')
+  return (
+    <CircleIconButton aria-label={t(hidden ? 'actions.showAmounts' : 'actions.hideAmounts')} onClick={onToggle}>
+      {hidden ? <VisibilityOffIcon /> : <VisibilityIcon />}
+    </CircleIconButton>
+  )
+}
+
+interface RenderContext {
+  dashboard: DashboardSummary
+  summary: ReturnType<typeof spendingSummary>
+  sevenDays: ReturnType<typeof lastDays>
+  upcoming: UpcomingPayment[]
+  today: string
+  monthLabel: string
+  format: ReturnType<typeof amountFormatters>
+  t: ReturnType<typeof useTranslation>['t']
+  navigate: ReturnType<typeof useNavigate>
+}
+
+/** Un renderer por widget (en vez de un switch gigante): cada uno decide solo su contenido. */
+function buildRenderers(ctx: RenderContext): Record<WidgetId, () => ReactNode> {
+  const { dashboard, summary, t, navigate } = ctx
+  const { money, compact } = ctx.format
+  const categoryChart = (rows: DashboardSummary['expensesByCategory'], titleKey: string, emptyKey: string) => (
+    <ChartCard
+      title={t(titleKey)}
+      renderChart={() => (
+        <RankedBarChart data={rows.map((c) => ({ id: c.categoryId, label: c.categoryName, value: c.amount }))} formatValue={compact} emptyMessage={t(emptyKey)} />
+      )}
+      renderTable={() => <CategoryTable rows={rows} format={money} categoryLabel={t('table.category')} amountLabel={t('table.amount')} />}
+    />
+  )
+
+  return {
+    monthHero: () => (
+      <HeroSummaryCard
+        label={t('hero.spentIn', { month: ctx.monthLabel })}
+        amount={money(dashboard.expenseThisMonth)}
+        caption={t('hero.expenseCount', { count: summary.monthCount })}
+        stats={[
+          { label: t('hero.income'), value: money(dashboard.incomeThisMonth) },
+          { label: t('hero.balance'), value: money(dashboard.monthlyBalance) },
+        ]}
+      />
+    ),
+    todayStats: () => (
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 }, height: '100%' }}>
+        <StatTile icon={<TodayIcon />} label={t('today.today')} value={money(summary.today)} onClick={() => navigate('/transactions')} />
+        <StatTile icon={<DateRangeIcon />} label={t('today.week')} value={money(summary.week)} />
+        <StatTile
+          icon={<SpeedIcon />}
+          label={t('today.dailyAverage')}
+          value={money(summary.dailyAverage)}
+          caption={summary.elapsedDays > 0 ? t('today.elapsedDays', { count: summary.elapsedDays }) : undefined}
+        />
+      </Box>
+    ),
+    nextCardPayment: () => {
+      const next = [...dashboard.upcomingPayments].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0]
+      return (
+        <NextCardPaymentCard
+          payment={next}
+          today={ctx.today}
+          amount={next ? money(next.expectedPayment) : ''}
+          onOpen={(creditCardId) => navigate(`/credit-cards/${creditCardId}`)}
+        />
+      )
+    },
+    upcomingPayments: () => (
+      <UpcomingPaymentsCard
+        payments={ctx.upcoming}
+        formatAmount={(payment) => ctx.format.inCurrency(payment.amount, payment.currency)}
+        onOpen={(payment) => navigate(payment.kind === 'card' ? `/credit-cards/${payment.id}` : '/scheduled-charges')}
+      />
+    ),
+    lastSevenDays: () => <LastDaysChart days={ctx.sevenDays} today={ctx.today} formatValue={money} />,
+    recentTransactions: () => (
+      <RecentMovementsCard transactions={dashboard.recentTransactions.slice(0, RECENT_LIMIT)} formatAmount={money} onSeeAll={() => navigate('/transactions')} />
+    ),
+    netWorth: () => <StatTile label={t('netWorth')} value={money(dashboard.netWorth)} />,
+    availableBalance: () => <StatTile label={t('availableBalance')} value={money(dashboard.availableBalance)} onClick={() => navigate('/accounts')} />,
+    creditCardDebt: () => <StatTile label={t('creditCardDebt')} value={money(dashboard.creditCardDebt)} onClick={() => navigate('/credit-cards')} />,
+    availableCredit: () => <StatTile label={t('availableCredit')} value={money(dashboard.availableCredit)} />,
+    incomeThisMonth: () => <StatTile label={t('monthSummary.incomeThisMonth')} value={money(dashboard.incomeThisMonth)} />,
+    expenseThisMonth: () => (
+      <StatTile label={t('monthSummary.expenseThisMonth')} value={money(dashboard.expenseThisMonth)} onClick={() => navigate('/transactions')} />
+    ),
+    monthlyBalance: () => (
+      <StatTile
+        label={t('monthSummary.monthlyBalance')}
+        value={money(dashboard.monthlyBalance)}
+        tone={dashboard.monthlyBalance >= 0 ? 'positive' : 'negative'}
+      />
+    ),
+    installments: () => (
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, height: '100%' }}>
+        <StatTile label={t('creditCards.activeMsiPlans')} value={String(dashboard.activeMsiPlansCount)} />
+        <StatTile label={t('creditCards.monthlyInstallmentCommitment')} value={money(dashboard.monthlyInstallmentCommitment)} />
+      </Box>
+    ),
+    expensesByCategory: () => categoryChart(dashboard.expensesByCategory, 'monthSummary.expensesByCategory', 'monthSummary.noExpenses'),
+    incomeByCategory: () => categoryChart(dashboard.incomeByCategory, 'monthSummary.incomeByCategory', 'monthSummary.noIncome'),
+    netWorthEvolution: () => (
+      <ChartCard
+        title={t('trends.netWorthEvolution')}
+        subtitle={t('trends.netWorthEvolutionSubtitle')}
+        renderChart={() => <TrendLineChart data={dashboard.netWorthEvolution} formatValue={compact} ariaLabel={t('trends.netWorthEvolution')} />}
+        renderTable={() => <MonthlyTable rows={dashboard.netWorthEvolution} format={money} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
+      />
+    ),
+    expenseEvolution: () => (
+      <ChartCard
+        title={t('trends.expenseEvolution')}
+        subtitle={t('trends.expenseEvolutionSubtitle')}
+        renderChart={() => <MonthlyBarChart data={dashboard.expenseEvolution} formatValue={compact} />}
+        renderTable={() => <MonthlyTable rows={dashboard.expenseEvolution} format={money} monthLabel={t('table.month')} amountLabel={t('table.amount')} />}
+      />
+    ),
+  }
+}
+
+function AmountTable({ rows, label, amountLabel }: { rows: { key: string; label: string; amount: string }[]; label: string; amountLabel: string }) {
   return (
     <TableContainer>
       <Table size="small">
         <TableHead>
           <TableRow>
-            <TableCell>{categoryLabel}</TableCell>
+            <TableCell>{label}</TableCell>
             <TableCell align="right">{amountLabel}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={row.categoryId}>
-              <TableCell>{row.categoryName}</TableCell>
+            <TableRow key={row.key}>
+              <TableCell>{row.label}</TableCell>
               <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                {formatCurrency(row.amount)}
+                {row.amount}
               </TableCell>
             </TableRow>
           ))}
@@ -374,35 +319,16 @@ function CategoryTable({
   )
 }
 
-function MonthlyTable({
-  rows,
-  monthLabel,
-  amountLabel,
-}: {
-  rows: { month: string; amount: number }[]
-  monthLabel: string
-  amountLabel: string
-}) {
+function CategoryTable({ rows, format, categoryLabel, amountLabel }: { rows: DashboardSummary['expensesByCategory']; format: (value: number) => string; categoryLabel: string; amountLabel: string }) {
+  return <AmountTable rows={rows.map((row) => ({ key: row.categoryId, label: row.categoryName, amount: format(row.amount) }))} label={categoryLabel} amountLabel={amountLabel} />
+}
+
+function MonthlyTable({ rows, format, monthLabel, amountLabel }: { rows: DashboardSummary['netWorthEvolution']; format: (value: number) => string; monthLabel: string; amountLabel: string }) {
   return (
-    <TableContainer>
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>{monthLabel}</TableCell>
-            <TableCell align="right">{amountLabel}</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.month}>
-              <TableCell>{capitalize(formatMonthLong(row.month))}</TableCell>
-              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                {formatCurrency(row.amount)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <AmountTable
+      rows={rows.map((row) => ({ key: row.month, label: capitalize(formatMonthLong(row.month)), amount: format(row.amount) }))}
+      label={monthLabel}
+      amountLabel={amountLabel}
+    />
   )
 }

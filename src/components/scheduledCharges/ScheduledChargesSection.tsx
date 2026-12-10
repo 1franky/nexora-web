@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
-import EmptyChartState from '../dataviz/EmptyChartState'
+import EmptyState from '../ui/EmptyState'
+import PillButton from '../ui/PillButton'
 import ScheduledChargeFormDialog from './ScheduledChargeFormDialog'
 import ScheduledChargesList from './ScheduledChargesList'
 import { useScheduledCharges } from './useScheduledCharges'
@@ -31,9 +31,9 @@ export default function ScheduledChargesSection({ accountId, canCreate = true }:
           {t('accountSection.heading')}
         </Typography>
         {canCreate && (
-          <Button size="small" variant="outlined" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
+          <PillButton tone="tonal" size="small" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
             {t('accountSection.new')}
-          </Button>
+          </PillButton>
         )}
       </Stack>
 
@@ -43,7 +43,7 @@ export default function ScheduledChargesSection({ accountId, canCreate = true }:
         </Box>
       )}
       {isError && <Alert severity="error">{t('loadError')}</Alert>}
-      {charges && charges.length === 0 && <EmptyChartState message={t('emptyForAccount')} />}
+      {charges && charges.length === 0 && <EmptyState title={t('emptyForAccount')} />}
       {charges && charges.length > 0 && <ScheduledChargesList charges={charges} showAccount={false} />}
 
       <ScheduledChargeFormDialog open={createOpen} charge={null} defaultAccountId={accountId} onClose={() => setCreateOpen(false)} />

@@ -2,25 +2,23 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
+import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
-import Paper from '@mui/material/Paper'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
+import Divider from '@mui/material/Divider'
+import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import CancelIcon from '@mui/icons-material/Cancel'
 import EditIcon from '@mui/icons-material/Edit'
+import EventRepeatIcon from '@mui/icons-material/EventRepeat'
 import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import type { ScheduledCharge, ScheduledChargeStatus } from '../../api/scheduledChargesApi'
 import { getApiErrorMessage } from '../../api/apiError'
-import { formatCurrencyIn, formatDateWithYear } from '../dataviz/format'
+import { formatDateWithYear, formatMoney } from '../dataviz/format'
 import ConfirmDialog from '../common/ConfirmDialog'
+import CategoryIconTile from '../ui/CategoryIconTile'
+import CircleIconButton from '../ui/CircleIconButton'
 import ScheduledChargeFormDialog from './ScheduledChargeFormDialog'
 import { describeFrequency, monthNameEs } from './schedule'
 import { useCancelScheduledCharge, usePauseScheduledCharge, useResumeScheduledCharge } from './useScheduledCharges'
@@ -34,11 +32,11 @@ const STATUS_COLORS: Record<ScheduledChargeStatus, 'success' | 'warning' | 'defa
 
 interface ScheduledChargesListProps {
   charges: ScheduledCharge[]
-  /** En el detalle de una cuenta/tarjeta la columna «Cuenta» sobra. */
+  /** En el detalle de una cuenta/tarjeta el nombre de la cuenta sobra. */
   showAccount?: boolean
 }
 
-/** Tabla de cargos programados con sus acciones (pausar/reanudar/editar/cancelar). La usan la página general y el detalle de cuenta/tarjeta. */
+/** Lista de cargos programados con sus acciones (pausar/reanudar/editar/cancelar). La usan la página general y el detalle de cuenta/tarjeta. */
 export default function ScheduledChargesList({ charges, showAccount = true }: ScheduledChargesListProps) {
   const { t } = useTranslation('scheduledCharges')
   const [error, setError] = useState<string | null>(null)
@@ -64,65 +62,64 @@ export default function ScheduledChargesList({ charges, showAccount = true }: Sc
           {error}
         </Alert>
       )}
-      <Paper variant="outlined">
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>{t('columns.name')}</TableCell>
-                {showAccount && <TableCell>{t('columns.account')}</TableCell>}
-                <TableCell align="right">{t('columns.amount')}</TableCell>
-                <TableCell>{t('columns.frequency')}</TableCell>
-                <TableCell>{t('columns.nextRun')}</TableCell>
-                <TableCell>{t('columns.status')}</TableCell>
-                <TableCell align="right" />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {charges.map((charge) => {
-                const isClosed = charge.status === 'FINISHED' || charge.status === 'CANCELLED'
-                const busy =
-                  (pauseMutation.isPending && pauseMutation.variables === charge.id) ||
-                  (resumeMutation.isPending && resumeMutation.variables === charge.id)
-                return (
-                  <TableRow key={charge.id} sx={{ opacity: isClosed ? 0.6 : 1 }}>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {charge.name}
-                      </Typography>
-                      {charge.status === 'PAUSED' && charge.lastError && (
-                        <Typography variant="caption" sx={{ color: 'warning.main', display: 'block' }}>
-                          {t('pausedReason', { reason: charge.lastError })}
-                        </Typography>
-                      )}
-                      {charge.endDate && !isClosed && (
-                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                          {t('endsOn', { date: formatDateWithYear(charge.endDate) })}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    {showAccount && <TableCell>{charge.accountName}</TableCell>}
-                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
-                      {formatCurrencyIn(charge.amount, charge.currency)}
-                    </TableCell>
-                    <TableCell>{frequencyLabel(charge)}</TableCell>
-                    <TableCell>
-                      {charge.nextRunDate && charge.status === 'ACTIVE' ? formatDateWithYear(charge.nextRunDate) : t('noNextRun')}
-                    </TableCell>
-                    <TableCell>
+      <Card>
+        <Stack divider={<Divider flexItem />}>
+          {charges.map((charge) => {
+            const isClosed = charge.status === 'FINISHED' || charge.status === 'CANCELLED'
+            const busy =
+              (pauseMutation.isPending && pauseMutation.variables === charge.id) ||
+              (resumeMutation.isPending && resumeMutation.variables === charge.id)
+            const details = showAccount ? `${frequencyLabel(charge)} · ${charge.accountName}` : frequencyLabel(charge)
+            return (
+              <Stack
+                key={charge.id}
+                direction="row"
+                sx={{ alignItems: 'flex-start', gap: 1.5, px: { xs: 2, sm: 2.5 }, py: 2, flexWrap: 'wrap', opacity: isClosed ? 0.6 : 1 }}
+              >
+                <CategoryIconTile icon={<EventRepeatIcon />} id={charge.categoryId ?? charge.id} />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1.5 }}>
+                    <Typography variant="subtitle1" component="h3" noWrap>
+                      {charge.name}
+                    </Typography>
+                    <Typography variant="amount" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {formatMoney(charge.amount, charge.currency)}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    {details}
+                  </Typography>
+                  {charge.status === 'PAUSED' && charge.lastError && (
+                    <Typography variant="caption" sx={{ color: 'warning.main', display: 'block' }}>
+                      {t('pausedReason', { reason: charge.lastError })}
+                    </Typography>
+                  )}
+                  {charge.endDate && !isClosed && (
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                      {t('endsOn', { date: formatDateWithYear(charge.endDate) })}
+                    </Typography>
+                  )}
+                  <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: 1, flexWrap: 'wrap' }}>
+                    <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                       <Chip
                         size="small"
                         variant={charge.status === 'CANCELLED' ? 'outlined' : 'filled'}
                         color={STATUS_COLORS[charge.status]}
                         label={t(`statuses.${charge.status}`)}
                       />
-                    </TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                        {t('nextRun', {
+                          date: charge.nextRunDate && charge.status === 'ACTIVE' ? formatDateWithYear(charge.nextRunDate) : t('noNextRun'),
+                        })}
+                      </Typography>
+                    </Stack>
+                    <Stack direction="row" sx={{ gap: 1 }}>
                       {charge.status === 'ACTIVE' && (
                         <Tooltip title={t('actions.pause')}>
                           <span>
-                            <IconButton
-                              size="small"
+                            <CircleIconButton
+                              tone="muted"
+                              size={36}
                               aria-label={t('actions.pause')}
                               disabled={busy}
                               onClick={() => {
@@ -131,15 +128,16 @@ export default function ScheduledChargesList({ charges, showAccount = true }: Sc
                               }}
                             >
                               <PauseIcon fontSize="small" />
-                            </IconButton>
+                            </CircleIconButton>
                           </span>
                         </Tooltip>
                       )}
                       {charge.status === 'PAUSED' && (
                         <Tooltip title={t('resumeHint')}>
                           <span>
-                            <IconButton
-                              size="small"
+                            <CircleIconButton
+                              tone="muted"
+                              size={36}
                               aria-label={t('actions.resume')}
                               disabled={busy}
                               onClick={() => {
@@ -148,39 +146,45 @@ export default function ScheduledChargesList({ charges, showAccount = true }: Sc
                               }}
                             >
                               <PlayArrowIcon fontSize="small" />
-                            </IconButton>
+                            </CircleIconButton>
                           </span>
                         </Tooltip>
                       )}
                       {!isClosed && (
                         <>
                           <Tooltip title={t('actions.edit')}>
-                            <IconButton size="small" aria-label={t('actions.edit')} onClick={() => setEditingCharge(charge)}>
-                              <EditIcon fontSize="small" />
-                            </IconButton>
+                            <span>
+                              <CircleIconButton tone="muted" size={36} aria-label={t('actions.edit')} onClick={() => setEditingCharge(charge)}>
+                                <EditIcon fontSize="small" />
+                              </CircleIconButton>
+                            </span>
                           </Tooltip>
                           <Tooltip title={t('actions.cancel')}>
-                            <IconButton
-                              size="small"
-                              aria-label={t('actions.cancel')}
-                              onClick={() => {
-                                setCancelError(null)
-                                setCancellingCharge(charge)
-                              }}
-                            >
-                              <CancelIcon fontSize="small" />
-                            </IconButton>
+                            <span>
+                              <CircleIconButton
+                                tone="muted"
+                                danger
+                                size={36}
+                                aria-label={t('actions.cancel')}
+                                onClick={() => {
+                                  setCancelError(null)
+                                  setCancellingCharge(charge)
+                                }}
+                              >
+                                <CancelIcon fontSize="small" />
+                              </CircleIconButton>
+                            </span>
                           </Tooltip>
                         </>
                       )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+                    </Stack>
+                  </Stack>
+                </Box>
+              </Stack>
+            )
+          })}
+        </Stack>
+      </Card>
 
       <ScheduledChargeFormDialog open={editingCharge !== null} charge={editingCharge} onClose={() => setEditingCharge(null)} />
 

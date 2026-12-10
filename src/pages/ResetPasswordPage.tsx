@@ -55,10 +55,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthLayout>
-      <Typography variant="h5" component="h1" gutterBottom>
-        {t('resetPassword.title')}
-      </Typography>
+    <AuthLayout title={t('resetPassword.title')}>
       <Box component="form" onSubmit={handleSubmit} noValidate>
         <Stack spacing={2}>
           {success && <Alert severity="success">{t('resetPassword.success')}</Alert>}

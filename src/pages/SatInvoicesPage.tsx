@@ -3,25 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
-import IconButton from '@mui/material/IconButton'
+import Divider from '@mui/material/Divider'
 import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
 import TablePagination from '@mui/material/TablePagination'
-import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
-import Tooltip from '@mui/material/Tooltip'
-import Typography from '@mui/material/Typography'
-import DownloadIcon from '@mui/icons-material/Download'
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf'
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import SearchIcon from '@mui/icons-material/Search'
 import {
   dateInputToEndOfDayIso,
@@ -34,16 +24,11 @@ import {
   type CfdiInvoiceType,
 } from '../api/satApi'
 import { getApiErrorMessage } from '../api/apiError'
-import { formatCurrencyIn } from '../components/dataviz/format'
-import EmptyChartState from '../components/dataviz/EmptyChartState'
+import InvoiceRow, { type DownloadFormat } from '../components/sat/InvoiceRow'
+import EmptyState from '../components/ui/EmptyState'
+import PageHeader from '../components/ui/PageHeader'
 
 const TYPES: CfdiInvoiceType[] = ['EMITIDAS', 'RECIBIDAS']
-
-type DownloadFormat = 'pdf' | 'xml'
-
-function downloadKey(invoiceId: string, format: DownloadFormat) {
-  return `${invoiceId}:${format}`
-}
 
 function triggerDownload(blob: Blob, filename: string) {
   const url = window.URL.createObjectURL(blob)
@@ -67,7 +52,7 @@ export default function SatInvoicesPage() {
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(25)
   const [downloadError, setDownloadError] = useState<string | null>(null)
-  const [downloadingKey, setDownloadingKey] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState<{ invoiceId: string; format: DownloadFormat } | null>(null)
 
   // Buscador con debounce: evita disparar una petición por cada tecla.
   useEffect(() => {
@@ -102,24 +87,20 @@ export default function SatInvoicesPage() {
 
   const downloadMutation = useMutation({
     mutationFn: async ({ invoice, format }: { invoice: CfdiInvoice; format: DownloadFormat }) => {
-      setDownloadingKey(downloadKey(invoice.id, format))
+      setDownloading({ invoiceId: invoice.id, format })
       const blob = format === 'pdf' ? await downloadSatInvoicePdf(invoice.id) : await downloadSatInvoiceXml(invoice.id)
       triggerDownload(blob, `${invoice.uuidFiscal}.${format}`)
     },
     onError: (err) => setDownloadError(getApiErrorMessage(err, t('invoices.downloadError'))),
-    onSettled: () => setDownloadingKey(null),
+    onSettled: () => setDownloading(null),
   })
 
   const invoices = data?.content ?? []
+  const downloadingFormatOf = (invoiceId: string) => (downloading?.invoiceId === invoiceId ? downloading.format : null)
 
   return (
     <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {t('invoices.title')}
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-        {t('invoices.subtitle')}
-      </Typography>
+      <PageHeader title={t('invoices.title')} subtitle={t('invoices.subtitle')} />
 
       <Stack sx={{ flexDirection: 'row', alignItems: 'flex-start', gap: 2, mb: 3, flexWrap: 'wrap' }}>
         <TextField
@@ -167,9 +148,9 @@ export default function SatInvoicesPage() {
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
           placeholder={t('invoices.filters.search')}
-          aria-label={t('invoices.filters.search')}
-          sx={{ minWidth: 280 }}
+          sx={{ width: { xs: '100%', sm: 320 } }}
           slotProps={{
+            htmlInput: { 'aria-label': t('invoices.filters.search') },
             input: {
               startAdornment: (
                 <InputAdornment position="start">
@@ -195,92 +176,20 @@ export default function SatInvoicesPage() {
 
       {isError && <Alert severity="error">{t('invoices.loadError')}</Alert>}
 
-      {!isLoading && !isError && invoices.length === 0 && <EmptyChartState message={t('invoices.empty')} />}
+      {!isLoading && !isError && invoices.length === 0 && <EmptyState icon={<ReceiptLongIcon />} title={t('invoices.empty')} />}
 
       {!isLoading && !isError && invoices.length > 0 && (
-        <Paper variant="outlined">
-          <TableContainer sx={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 0.15s' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('invoices.columns.fechaEmision')}</TableCell>
-                  <TableCell>{t('invoices.columns.tipo')}</TableCell>
-                  <TableCell>{t('invoices.columns.emisor')}</TableCell>
-                  <TableCell>{t('invoices.columns.receptor')}</TableCell>
-                  <TableCell align="right">{t('invoices.columns.total')}</TableCell>
-                  <TableCell>{t('invoices.columns.estadoSat')}</TableCell>
-                  <TableCell align="right" />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {invoices.map((invoice) => (
-                  <TableRow key={invoice.id} hover>
-                    <TableCell>{new Date(invoice.fechaEmision).toLocaleDateString('es-MX')}</TableCell>
-                    <TableCell>
-                      <Chip size="small" variant="outlined" label={t(`invoices.types.${invoice.tipo}`)} />
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">{invoice.nombreEmisor ?? '—'}</Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        {invoice.rfcEmisor}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">{invoice.nombreReceptor ?? '—'}</Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        {invoice.rfcReceptor}
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
-                      {formatCurrencyIn(invoice.total, invoice.moneda)}
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        size="small"
-                        color={invoice.estadoSat === 'VIGENTE' ? 'success' : 'default'}
-                        label={t(`invoices.estadoSat.${invoice.estadoSat}`)}
-                      />
-                    </TableCell>
-                    <TableCell align="right">
-                      <Tooltip title={t('invoices.downloadPdf')}>
-                        <span>
-                          <IconButton
-                            size="small"
-                            color="primary"
-                            aria-label={t('invoices.downloadPdf')}
-                            disabled={downloadingKey === downloadKey(invoice.id, 'pdf')}
-                            onClick={() => downloadMutation.mutate({ invoice, format: 'pdf' })}
-                          >
-                            {downloadingKey === downloadKey(invoice.id, 'pdf') ? (
-                              <CircularProgress size={16} />
-                            ) : (
-                              <PictureAsPdfIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                      <Tooltip title={t('invoices.downloadXml')}>
-                        <span>
-                          <IconButton
-                            size="small"
-                            aria-label={t('invoices.downloadXml')}
-                            disabled={downloadingKey === downloadKey(invoice.id, 'xml')}
-                            onClick={() => downloadMutation.mutate({ invoice, format: 'xml' })}
-                          >
-                            {downloadingKey === downloadKey(invoice.id, 'xml') ? (
-                              <CircularProgress size={16} />
-                            ) : (
-                              <DownloadIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+        <Card>
+          <Stack divider={<Divider flexItem />} sx={{ opacity: isFetching ? 0.6 : 1, transition: 'opacity 0.15s' }}>
+            {invoices.map((invoice) => (
+              <InvoiceRow
+                key={invoice.id}
+                invoice={invoice}
+                downloading={downloadingFormatOf(invoice.id)}
+                onDownload={(format) => downloadMutation.mutate({ invoice, format })}
+              />
+            ))}
+          </Stack>
           <TablePagination
             component="div"
             count={data?.totalElements ?? 0}
@@ -294,7 +203,7 @@ export default function SatInvoicesPage() {
             rowsPerPageOptions={[10, 25, 50]}
             labelRowsPerPage={t('invoices.rowsPerPage')}
           />
-        </Paper>
+        </Card>
       )}
 
       {!rangeIsValid && (
