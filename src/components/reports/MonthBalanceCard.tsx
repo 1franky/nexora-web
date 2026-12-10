@@ -8,12 +8,13 @@ import { formatMoney } from '../dataviz/format'
 import type { MonthTotals } from './monthMetrics'
 
 interface MonthBalanceCardProps {
-  monthName: string
+  /** "Balance de diciembre" o "Balance del periodo". */
+  title: string
   totals: MonthTotals
 }
 
-/** Ingresos, gastos y lo que queda del mes, con la barra de cuánto del ingreso ya se gastó. */
-export default function MonthBalanceCard({ monthName, totals }: MonthBalanceCardProps) {
+/** Ingresos, gastos y lo que queda del mes o rango, con la barra de cuánto del ingreso ya se gastó. */
+export default function MonthBalanceCard({ title, totals }: MonthBalanceCardProps) {
   const { t } = useTranslation('reports')
   const left = totals.income - totals.spending
   const usedPercent = totals.income > 0 ? Math.round((totals.spending / totals.income) * 100) : null
@@ -30,7 +31,7 @@ export default function MonthBalanceCard({ monthName, totals }: MonthBalanceCard
   )
 
   return (
-    <AppCard title={t('balance.title', { month: monthName })}>
+    <AppCard title={title}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
         {figure(t('balance.income'), `+${formatMoney(totals.income)}`, 'success.main')}
         {figure(t('balance.spending'), `-${formatMoney(totals.spending)}`, 'error.main')}

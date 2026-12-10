@@ -43,7 +43,7 @@ export function spendingByDay(movements: readonly MovementLike[]): { day: string
 export const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0)
 
 /** Días del mes que cuentan para el promedio: todos si ya pasó, hasta hoy si es el actual, ninguno si es futuro. */
-export function elapsedDays(ym: YearMonth, today: string): number {
+function elapsedDays(ym: YearMonth, today: string): number {
   const key = monthKey(ym)
   const todayKey = today.slice(0, 7)
   if (key < todayKey) return daysInMonth(ym)

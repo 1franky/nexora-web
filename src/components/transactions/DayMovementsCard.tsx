@@ -28,8 +28,9 @@ interface DayMovementsCardProps {
   transactions: readonly Transaction[]
   lookups: MovementLookups
   /** Si el movimiento admite editar o borrar, la fila abre las acciones. */
-  canAct: (transaction: Transaction) => boolean
-  onAct: (transaction: Transaction, anchor: HTMLElement) => void
+  /** Sin `onAct` las filas son solo de lectura (p. ej. en Métricas). */
+  canAct?: (transaction: Transaction) => boolean
+  onAct?: (transaction: Transaction, anchor: HTMLElement) => void
 }
 
 interface TransactionRowProps {
@@ -100,7 +101,7 @@ export default function DayMovementsCard({ date, today, transactions, lookups, c
         </Typography>
       ) : (
         transactions.map((transaction) => (
-          <TransactionRow key={transaction.id} transaction={transaction} lookups={lookups} onAct={canAct(transaction) ? onAct : undefined} />
+          <TransactionRow key={transaction.id} transaction={transaction} lookups={lookups} onAct={canAct?.(transaction) ? onAct : undefined} />
         ))
       )}
     </AppCard>

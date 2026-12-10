@@ -1,13 +1,17 @@
 /**
- * Métricas del mes (W14.3) calculadas en el front con los movimientos que ya
+ * Métricas de un rango (W14.3; el mes es el caso por defecto) calculadas en el front con los movimientos que ya
  * entrega GET /reports. "Gasto" es isSpending (igual que Inicio y
  * Movimientos); el total del reporte solo cuenta EXPENSE, así que aquí no se
  * usa para que "Gastado" no cambie de una pantalla a otra. Puro (node --test).
  */
-import { elapsedDays, isSpending, sum, type MovementLike } from '../dashboard/homeMetrics.ts'
+import { isSpending, sum, type MovementLike } from '../dashboard/homeMetrics.ts'
 import { monthKey, type YearMonth } from '../ui/calendar.ts'
+import { elapsedDaysIn, monthRange, type DateRange } from './range.ts'
 
-const inMonth = (movement: MovementLike, key: string) => movement.date.slice(0, 7) === key
+export const inRange = (movement: MovementLike, { from, to }: DateRange) => {
+  const day = movement.date.slice(0, 10)
+  return day >= from && day <= to
+}
 export const isIncome = (movement: MovementLike) => movement.type === 'INCOME' && movement.status !== 'VOIDED'
 
 export interface MonthTotals {
@@ -15,9 +19,8 @@ export interface MonthTotals {
   spending: number
 }
 
-export function monthTotals(movements: readonly MovementLike[], month: YearMonth): MonthTotals {
-  const key = monthKey(month)
-  const ofMonth = movements.filter((movement) => inMonth(movement, key))
+export function totalsIn(movements: readonly MovementLike[], range: DateRange): MonthTotals {
+  const ofMonth = movements.filter((movement) => inRange(movement, range))
   return {
     income: sum(ofMonth.filter(isIncome).map((movement) => movement.amount)),
     spending: sum(ofMonth.filter(isSpending).map((movement) => movement.amount)),
@@ -25,7 +28,7 @@ export function monthTotals(movements: readonly MovementLike[], month: YearMonth
 }
 
 export interface MonthAverages {
-  /** Días transcurridos del mes (0 si es futuro). */
+  /** Días transcurridos del rango (0 si es futuro). */
   days: number
   daily: number
   /** Gasto por semana transcurrida; en la primera semana es lo gastado, sin extrapolar. */
@@ -34,13 +37,13 @@ export interface MonthAverages {
 
 const WEEK = 7
 
-export function monthAverages(total: number, month: YearMonth, today: string): MonthAverages {
-  const days = elapsedDays(month, today)
+export function averagesIn(total: number, range: DateRange, today: string): MonthAverages {
+  const days = elapsedDaysIn(range, today)
   if (days === 0) return { days, daily: 0, weekly: 0 }
   return { days, daily: total / days, weekly: (total / Math.max(days, WEEK)) * WEEK }
 }
 
-/** Cambio proporcional contra el mes anterior (0.5 = +50 %); null si el anterior no tuvo gasto. */
+/** Cambio proporcional contra el periodo anterior (0.5 = +50 %); null si el anterior no tuvo gasto. */
 export function variation(current: number, previous: number): number | null {
   return previous > 0 ? (current - previous) / previous : null
 }
@@ -52,17 +55,16 @@ export interface Share {
   percent: number
 }
 
-/** Lo que cumpla `include` (gasto, por defecto) en el mes, agrupado por `keyOf` (categoría, cuenta…), de mayor a menor. */
-export function monthShares<T extends MovementLike>(
+/** Lo que cumpla `include` (gasto, por defecto) en el rango, agrupado por `keyOf` (categoría, cuenta…), de mayor a menor. */
+export function sharesIn<T extends MovementLike>(
   movements: readonly T[],
-  month: YearMonth,
+  range: DateRange,
   keyOf: (movement: T) => string,
   include: (movement: T) => boolean = isSpending,
 ): Share[] {
-  const key = monthKey(month)
   const byKey = new Map<string, number>()
   for (const movement of movements) {
-    if (!inMonth(movement, key) || !include(movement)) continue
+    if (!inRange(movement, range) || !include(movement)) continue
     const group = keyOf(movement)
     byKey.set(group, (byKey.get(group) ?? 0) + movement.amount)
   }
@@ -74,5 +76,5 @@ export function monthShares<T extends MovementLike>(
 
 /** Ingresos y gasto de cada mes pedido ("yyyy-MM"), en ese orden. */
 export function monthlySeries(movements: readonly MovementLike[], months: readonly YearMonth[]): ({ month: string } & MonthTotals)[] {
-  return months.map((month) => ({ month: monthKey(month), ...monthTotals(movements, month) }))
+  return months.map((month) => ({ month: monthKey(month), ...totalsIn(movements, monthRange(month)) }))
 }
