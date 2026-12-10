@@ -1,6 +1,7 @@
 {
   "title": "Notificaciones",
   "markAllRead": "Marcar todas como leídas",
+  "markAllReadShort": "Leer todas",
   "markRead": "Marcar como leída",
   "unread": "Nueva",
   "empty": "No tienes notificaciones.",
