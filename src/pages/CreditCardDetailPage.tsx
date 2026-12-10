@@ -1,47 +1,43 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
-import IconButton from '@mui/material/IconButton'
-import LinearProgress from '@mui/material/LinearProgress'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
-import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
-import EditIcon from '@mui/icons-material/Edit'
-import EventRepeatIcon from '@mui/icons-material/EventRepeat'
-import PaymentsIcon from '@mui/icons-material/Payments'
 import { getCreditCard } from '../api/creditCardsApi'
 import { listCategories } from '../api/categoriesApi'
 import { listTransactions, type Transaction } from '../api/transactionsApi'
 import { listAccounts } from '../api/accountsApi'
 import { listInstallmentPlansForCard } from '../api/installmentsApi'
-import { formatCurrencyIn, formatDateShort } from '../components/dataviz/format'
-import StatTile from '../components/ui/StatTile'
-import EmptyChartState from '../components/dataviz/EmptyChartState'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import { formatMoney } from '../components/dataviz/format'
+import CardCreditCard from '../components/creditCards/CardCreditCard'
+import CardPaymentCard from '../components/creditCards/CardPaymentCard'
+import DayMovementsCard from '../components/transactions/DayMovementsCard'
+import { canEditCardPurchase } from '../components/transactions/transactionActions'
+import { useMovementLookups } from '../components/transactions/useMovementLookups'
+import CircleIconButton from '../components/ui/CircleIconButton'
+import CreditCardVisual from '../components/ui/CreditCardVisual'
+import EmptyState from '../components/ui/EmptyState'
+import PageHeader from '../components/ui/PageHeader'
+import { localTodayIso } from '../components/ui/calendar'
+import { groupByDay } from '../components/ui/movements'
 import CreditCardPurchaseDialog from '../components/creditCards/CreditCardPurchaseDialog'
 import CreditCardPaymentDialog from '../components/creditCards/CreditCardPaymentDialog'
 import CreateInstallmentPlanDialog from '../components/creditCards/CreateInstallmentPlanDialog'
 import EditCreditCardPurchaseDialog from '../components/creditCards/EditCreditCardPurchaseDialog'
 import InstallmentPlansSection from '../components/creditCards/InstallmentPlansSection'
-import ScheduledBadge from '../components/scheduledCharges/ScheduledBadge'
 import ScheduledChargesSection from '../components/scheduledCharges/ScheduledChargesSection'
 
 export default function CreditCardDetailPage() {
   const { t } = useTranslation('creditCards')
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const today = localTodayIso()
   const [purchaseOpen, setPurchaseOpen] = useState(false)
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [installmentPlanOpen, setInstallmentPlanOpen] = useState(false)
@@ -68,8 +64,7 @@ export default function CreditCardDetailPage() {
     enabled: Boolean(card),
   })
 
-  const categoryNameById = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c.name])), [categories])
-  const accountNameById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a.name])), [accounts])
+  const lookups = useMovementLookups(categories, accounts)
   // Las compras de un plan MSI/MCI se editan desde su propio plan (montos/cuotas), no desde aquí.
   const planTransactionIds = useMemo(
     () => new Set((installmentPlans ?? []).map((plan) => plan.transactionId)),
@@ -88,53 +83,47 @@ export default function CreditCardDetailPage() {
     return <Alert severity="error">{t('detail.notFound')}</Alert>
   }
 
-  const usage = card.creditLimit > 0 ? Math.min(100, (card.currentDebt / card.creditLimit) * 100) : 0
+  const money = (value: number) => formatMoney(value, card.currency)
+  const dayGroups = groupByDay(transactions ?? [])
 
   return (
     <Box>
-      <Stack sx={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', mb: 1, flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Typography variant="h4" component="h1">
-            {card.name}
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {card.bank} · •••• {card.last4}
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>
-          <Button variant="outlined" startIcon={<AddShoppingCartIcon />} onClick={() => setPurchaseOpen(true)}>
-            {t('detail.recordPurchase')}
-          </Button>
-          <Button variant="outlined" startIcon={<EventRepeatIcon />} onClick={() => setInstallmentPlanOpen(true)}>
-            {t('installments.newPlan')}
-          </Button>
-          <Button variant="contained" startIcon={<PaymentsIcon />} onClick={() => setPaymentOpen(true)}>
-            {t('detail.payCard')}
-          </Button>
-        </Stack>
-      </Stack>
+      <PageHeader
+        leading={
+          <CircleIconButton aria-label={t('detail.back')} onClick={() => navigate('/credit-cards')}>
+            <ArrowBackIcon />
+          </CircleIconButton>
+        }
+        title={card.name}
+        overline={`${card.bank} · •••• ${card.last4}`}
+      />
 
-      <Box sx={{ maxWidth: 480, mt: 2, mb: 3 }}>
-        <LinearProgress
-          variant="determinate"
-          value={usage}
-          sx={{ height: 8, borderRadius: 4 }}
-          color={usage >= 90 ? 'error' : 'primary'}
-        />
-      </Box>
-
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatTile label={t('debt')} value={formatCurrencyIn(card.currentDebt, card.currency)} />
+      <Grid container spacing={2} sx={{ mb: 4, alignItems: 'flex-start' }}>
+        <Grid size={{ xs: 12, md: 5 }}>
+          <CreditCardVisual
+            id={card.id}
+            name={card.name}
+            bank={card.bank}
+            last4={card.last4}
+            available={money(card.availableCredit)}
+            used={money(card.currentDebt)}
+            limit={money(card.creditLimit)}
+            usedAmount={card.currentDebt}
+            creditLimit={card.creditLimit}
+            showChip
+          />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatTile label={t('available')} value={formatCurrencyIn(card.availableCredit, card.currency)} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatTile label={t('limit')} value={formatCurrencyIn(card.creditLimit, card.currency)} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatTile label={t('nextPaymentDueDate')} value={formatDateShort(card.nextPaymentDueDate)} />
+        <Grid size={{ xs: 12, md: 7 }}>
+          <Stack sx={{ gap: 2 }}>
+            <CardPaymentCard
+              card={card}
+              today={today}
+              onPay={() => setPaymentOpen(true)}
+              onPurchase={() => setPurchaseOpen(true)}
+              onInstallmentPlan={() => setInstallmentPlanOpen(true)}
+            />
+            <CardCreditCard card={card} />
+          </Stack>
         </Grid>
       </Grid>
 
@@ -161,71 +150,22 @@ export default function CreditCardDetailPage() {
 
       {transactionsError && <Alert severity="error">{t('detail.loadError')}</Alert>}
 
-      {transactions && transactions.length === 0 && <EmptyChartState message={t('detail.empty')} />}
+      {transactions && transactions.length === 0 && <EmptyState title={t('detail.empty')} />}
 
-      {transactions && transactions.length > 0 && (
-        <Paper variant="outlined">
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('columns.date')}</TableCell>
-                  <TableCell>{t('columns.type')}</TableCell>
-                  <TableCell>{t('columns.merchantOrSource')}</TableCell>
-                  <TableCell>{t('columns.category')}</TableCell>
-                  <TableCell align="right">{t('columns.amount')}</TableCell>
-                  <TableCell align="right" />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {transactions.map((transaction: Transaction) => {
-                  const isEditablePurchase = transaction.type === 'CREDIT_CARD_PURCHASE' && !planTransactionIds.has(transaction.id)
-                  return (
-                    <TableRow key={transaction.id}>
-                      <TableCell>{formatDateShort(transaction.date)}</TableCell>
-                      <TableCell>
-                        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            label={t(`types.${transaction.type}`, { defaultValue: transaction.type })}
-                          />
-                          {transaction.scheduledChargeId && <ScheduledBadge />}
-                        </Stack>
-                      </TableCell>
-                      <TableCell>
-                        {transaction.merchant ??
-                          (transaction.counterAccountId ? accountNameById.get(transaction.counterAccountId) ?? '—' : '—')}
-                      </TableCell>
-                      <TableCell>
-                        {transaction.categoryId ? categoryNameById.get(transaction.categoryId) ?? t('noCategory') : '—'}
-                      </TableCell>
-                      <TableCell
-                        align="right"
-                        sx={{
-                          fontVariantNumeric: 'tabular-nums',
-                          fontWeight: 600,
-                          color: transaction.balanceEffect >= 0 ? 'success.main' : 'error.main',
-                        }}
-                      >
-                        {transaction.balanceEffect >= 0 ? '+' : ''}
-                        {formatCurrencyIn(transaction.balanceEffect, card.currency)}
-                      </TableCell>
-                      <TableCell align="right">
-                        {isEditablePurchase && (
-                          <IconButton size="small" aria-label={t('common:actions.edit')} onClick={() => setEditingPurchase(transaction)}>
-                            <EditIcon fontSize="small" />
-                          </IconButton>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
-      )}
+      {/* Compras sueltas: tocar la fila abre su edición (las de un plan se editan desde el plan). */}
+      <Stack sx={{ gap: 2, maxWidth: 880 }}>
+        {dayGroups.map((group) => (
+          <DayMovementsCard
+            key={group.date}
+            date={group.date}
+            today={today}
+            transactions={group.items}
+            lookups={lookups}
+            canAct={(transaction) => canEditCardPurchase(transaction, planTransactionIds)}
+            onAct={(transaction) => setEditingPurchase(transaction)}
+          />
+        ))}
+      </Stack>
 
       <CreditCardPurchaseDialog
         open={purchaseOpen}

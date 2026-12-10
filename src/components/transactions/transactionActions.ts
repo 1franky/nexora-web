@@ -8,3 +8,8 @@ const DELETABLE_TYPES = new Set(['INCOME', 'EXPENSE', 'TRANSFER'])
 export const canEdit = (type: string) => EDITABLE_TYPES.has(type)
 /** Todo lo editable también se borra: si no se puede borrar, la fila no abre acciones. */
 export const canDelete = (type: string) => DELETABLE_TYPES.has(type)
+
+/** En el detalle de tarjeta: compras sueltas sí; las de un plan MSI/MCI se editan desde su plan (montos/cuotas). */
+export function canEditCardPurchase(transaction: { id: string; type: string }, planTransactionIds: ReadonlySet<string>): boolean {
+  return transaction.type === 'CREDIT_CARD_PURCHASE' && !planTransactionIds.has(transaction.id)
+}
