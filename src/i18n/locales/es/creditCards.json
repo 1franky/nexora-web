@@ -13,6 +13,20 @@
   "paymentDueDay": "Pago",
   "nextClosingDate": "Próximo corte",
   "nextPaymentDueDate": "Próximo pago",
+  "summary": {
+    "toPay": "Por pagar",
+    "usedPercent": "Crédito usado {{percent}}%",
+    "usedOfLimit": "{{used}} de {{limit}}",
+    "availableTotal": "Disponible total: {{amount}}"
+  },
+  "myCards_one": "Mis tarjetas de crédito ({{count}})",
+  "myCards_other": "Mis tarjetas de crédito ({{count}})",
+  "dueIn_zero": "Vence hoy",
+  "dueIn_one": "Vence mañana",
+  "dueIn_other": "Vence en {{count}} días",
+  "cutAndPay": "Corte día {{closingDay}} · Pago {{date}}",
+  "openCard": "Abrir {{name}}",
+  "editCard": "Editar {{name}}",
   "editDialog": {
     "title": "Editar tarjeta"
   },

@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import ContactlessIcon from '@mui/icons-material/Contactless'
 import ProgressBar from './ProgressBar'
+import { progressOf } from './progress'
 import { linearGradient, onGradient, radii } from '../../theme/tokens'
 import { cardGradientFor } from '../creditCards/cardsSummary'
 
@@ -16,6 +17,7 @@ interface CreditCardVisualProps {
   /** Montos ya formateados en la moneda de la tarjeta. */
   available: string
   used: string
+  limit: string
   /** Para la barra de crédito usado. */
   usedAmount: number
   creditLimit: number
@@ -31,6 +33,7 @@ const label = { opacity: 0.8, fontSize: '0.75rem' } as const
 export default function CreditCardVisual(props: CreditCardVisualProps) {
   const { t } = useTranslation('common')
   const gradient = cardGradientFor(props.id, props.gradientKey)
+  const { percent } = progressOf(props.usedAmount, props.creditLimit)
 
   return (
     <Box
@@ -71,9 +74,9 @@ export default function CreditCardVisual(props: CreditCardVisualProps) {
             </Typography>
           </Box>
           <Box sx={{ textAlign: 'right' }}>
-            <Typography sx={label}>{t('ui.used')}</Typography>
+            <Typography sx={label}>{t('ui.usedPercent', { percent })}</Typography>
             <Typography variant="amount" component="p">
-              {props.used}
+              {props.used} / {props.limit}
             </Typography>
           </Box>
         </Stack>
