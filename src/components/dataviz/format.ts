@@ -102,6 +102,16 @@ function moneyFormatter(currency: string, decimals: 0 | 2): Intl.NumberFormat {
  * ruido de punto flotante (0.1 + 0.2, 1.999) no decida.
  */
 export function formatMoney(value: number, currency = 'MXN'): string {
+  try {
+    return formatMoneyIntl(value, currency)
+  } catch {
+    // Código de moneda que Intl no acepta (RangeError): la vista no se rompe, número y código.
+    const fixed = value.toFixed(2)
+    return `${fixed.endsWith('.00') ? value.toFixed(0) : fixed} ${currency}`
+  }
+}
+
+function formatMoneyIntl(value: number, currency: string): string {
   // Se decide con el mismo redondeo de Intl (sobre el número escrito, mitad hacia arriba):
   // multiplicar por 100 arrastra el error binario (1.005 * 100 = 100.4999…).
   const withCents = moneyFormatter(currency, 2).formatToParts(value)

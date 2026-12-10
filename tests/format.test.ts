@@ -46,6 +46,12 @@ describe('formatMoney', () => {
     assert.match(formatMoney(10, 'USD'), /^USD\s10$/)
     assert.match(formatMoney(10.5, 'USD'), /^USD\s10\.50$/)
   })
+
+  test('un código de moneda inválido no rompe la vista: número y código, con la misma regla de centavos', () => {
+    assert.equal(formatMoney(12.3, 'NO-ES-MONEDA'), '12.30 NO-ES-MONEDA')
+    assert.equal(formatMoney(7, 'NO-ES-MONEDA'), '7 NO-ES-MONEDA')
+    assert.equal(formatMoney(-112.5, 'X'), '-112.50 X')
+  })
 })
 
 // Formateador previo (2 decimales fijos) que usan las páginas aún no rediseñadas: se fija su comportamiento.
