@@ -12,7 +12,7 @@ import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import type { CfdiInvoice } from '../../api/satApi'
 import CategoryIconTile from '../ui/CategoryIconTile'
 import CircleIconButton from '../ui/CircleIconButton'
-import { formatCurrencyIn } from '../dataviz/format'
+import { formatMoney } from '../dataviz/format'
 
 export type DownloadFormat = 'pdf' | 'xml'
 
@@ -48,7 +48,7 @@ export default function InvoiceRow({ invoice, downloading, onDownload }: Invoice
             {invoice.nombreEmisor ?? '—'}
           </Typography>
           <Typography variant="amount" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-            {formatCurrencyIn(invoice.total, invoice.moneda)}
+            {formatMoney(invoice.total, invoice.moneda)}
           </Typography>
         </Stack>
         <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>

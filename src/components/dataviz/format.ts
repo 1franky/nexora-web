@@ -56,26 +56,6 @@ export function formatDayLong(isoDate: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-const currencyFormattersByCode = new Map<string, Intl.NumberFormat>()
-
-/**
- * A diferencia de formatCurrency (fijo a MXN: el dashboard siempre agrega en
- * la moneda base), esto respeta la moneda propia de cada cuenta/movimiento
- * — necesario en cuanto hay más de una cuenta y no todas son MXN.
- */
-export function formatCurrencyIn(value: number, currencyCode: string): string {
-  let formatter = currencyFormattersByCode.get(currencyCode)
-  if (!formatter) {
-    try {
-      formatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: currencyCode })
-    } catch {
-      formatter = undefined
-    }
-    if (formatter) currencyFormattersByCode.set(currencyCode, formatter)
-  }
-  return formatter ? formatter.format(value) : `${value.toFixed(2)} ${currencyCode}`
-}
-
 const dateWithYearFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** "2027-03-03" -> "3 mar 2027" — cuando la fecha puede caer en otro año (p. ej. un cargo anual). */

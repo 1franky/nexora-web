@@ -10,7 +10,7 @@ import EditIcon from '@mui/icons-material/Edit'
 import type { Account } from '../../api/accountsApi'
 import CategoryIconTile from '../ui/CategoryIconTile'
 import CircleIconButton from '../ui/CircleIconButton'
-import { formatCurrencyIn } from '../dataviz/format'
+import { formatMoney } from '../dataviz/format'
 import { accountIcon } from './accountIcon'
 
 interface AccountCardProps {
@@ -45,7 +45,7 @@ export default function AccountCard({ account, onOpen, onEdit }: AccountCardProp
             </Box>
           </Stack>
           <Typography variant="amount" component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mb: 1.5 }}>
-            {formatCurrencyIn(account.balance, account.currency)}
+            {formatMoney(account.balance, account.currency)}
           </Typography>
           <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
             {archived && <Chip size="small" label={t('archived')} />}

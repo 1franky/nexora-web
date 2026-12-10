@@ -15,7 +15,7 @@ import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import type { ScheduledCharge, ScheduledChargeStatus } from '../../api/scheduledChargesApi'
 import { getApiErrorMessage } from '../../api/apiError'
-import { formatCurrencyIn, formatDateWithYear } from '../dataviz/format'
+import { formatDateWithYear, formatMoney } from '../dataviz/format'
 import ConfirmDialog from '../common/ConfirmDialog'
 import CategoryIconTile from '../ui/CategoryIconTile'
 import CircleIconButton from '../ui/CircleIconButton'
@@ -83,7 +83,7 @@ export default function ScheduledChargesList({ charges, showAccount = true }: Sc
                       {charge.name}
                     </Typography>
                     <Typography variant="amount" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                      {formatCurrencyIn(charge.amount, charge.currency)}
+                      {formatMoney(charge.amount, charge.currency)}
                     </Typography>
                   </Stack>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
