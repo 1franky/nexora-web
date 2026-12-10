@@ -7,8 +7,8 @@ import AppCard from '../../ui/AppCard'
 import { formatDateShort } from '../../dataviz/format'
 import { daysUntil } from '../homeMetrics'
 import type { UpcomingCardPayment } from '../../../api/dashboardApi'
-import { cardGradients, linearGradient, onGradient, radii } from '../../../theme/tokens'
-import { pickByKey } from '../../../theme/pickColor'
+import { linearGradient, onGradient, radii } from '../../../theme/tokens'
+import { cardGradientFor } from '../../creditCards/cardsSummary'
 
 interface NextCardPaymentCardProps {
   payment: UpcomingCardPayment | undefined
@@ -44,7 +44,7 @@ export default function NextCardPaymentCard({ payment, today, amount, onOpen }: 
             display: 'grid',
             placeItems: 'center',
             borderRadius: `${radii.iconTile}px`,
-            background: linearGradient(pickByKey(cardGradients, payment.creditCardId).colors),
+            background: linearGradient(cardGradientFor(payment.creditCardId).colors),
             color: onGradient,
           }}
         >

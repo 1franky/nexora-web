@@ -39,7 +39,7 @@
     "add": "Agregar",
     "credit": "Crédito",
     "available": "Disponible",
-    "used": "Usado",
+    "usedPercent": "Usado {{percent}}%",
     "newMovement": "Nuevo movimiento"
   }
 }
