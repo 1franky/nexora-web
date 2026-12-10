@@ -81,6 +81,14 @@ export function daysUntil(today: string, date: string): number {
   return Math.round((toUtc(date) - toUtc(today)) / 86_400_000)
 }
 
+/**
+ * Clave i18n y conteo del chip de vencimiento: "Vence en N días" o, si la
+ * fecha ya pasó, "Venció hace N días" (igual que Android), nunca días negativos.
+ */
+export function dueLabel(daysLeft: number): { key: 'dueIn' | 'overdue'; count: number } {
+  return daysLeft < 0 ? { key: 'overdue', count: -daysLeft } : { key: 'dueIn', count: daysLeft }
+}
+
 export interface UpcomingPayment {
   kind: 'card' | 'scheduled'
   id: string

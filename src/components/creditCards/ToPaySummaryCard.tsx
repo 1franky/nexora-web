@@ -6,11 +6,13 @@ import AppCard from '../ui/AppCard'
 import ProgressBar from '../ui/ProgressBar'
 import { progressOf } from '../ui/progress'
 import { formatDateShort, formatMoney } from '../dataviz/format'
+import { useDueText } from './useDueText'
 import type { CardsSummary } from './cardsSummary'
 
 /** «Por pagar» (deuda actual de las tarjetas activas), próximo pago y crédito usado del total. */
 export default function ToPaySummaryCard({ summary }: { summary: CardsSummary }) {
   const { t } = useTranslation('creditCards')
+  const dueText = useDueText()
   const money = (value: number) => formatMoney(value, summary.currency)
   const { percent } = progressOf(summary.debt, summary.limit)
   const next = summary.nextPayment
@@ -35,7 +37,7 @@ export default function ToPaySummaryCard({ summary }: { summary: CardsSummary })
               {next.name}
             </Typography>
             <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 600 }}>
-              {formatDateShort(next.date)} · {t('dueIn', { count: next.daysLeft })}
+              {formatDateShort(next.date)} · {dueText(next.daysLeft)}
             </Typography>
           </Box>
         )}

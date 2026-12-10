@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import {
   dayPartOf,
   daysUntil,
+  dueLabel,
   lastDays,
   spendingSummary,
   upcomingFromScheduledCharges,
@@ -123,6 +124,19 @@ describe('daysUntil', () => {
     assert.equal(daysUntil(TODAY, TODAY), 0)
     assert.equal(daysUntil(TODAY, '2027-01-02'), 30)
     assert.equal(daysUntil(TODAY, '2026-12-01'), -2)
+  })
+})
+
+describe('dueLabel', () => {
+  test('si aún no vence, usa la clave de "vence en" con los días que faltan', () => {
+    assert.deepEqual(dueLabel(0), { key: 'dueIn', count: 0 })
+    assert.deepEqual(dueLabel(1), { key: 'dueIn', count: 1 })
+    assert.deepEqual(dueLabel(8), { key: 'dueIn', count: 8 })
+  })
+
+  test('si ya venció, usa la clave de "venció hace" con los días en positivo', () => {
+    assert.deepEqual(dueLabel(-1), { key: 'overdue', count: 1 })
+    assert.deepEqual(dueLabel(-12), { key: 'overdue', count: 12 })
   })
 })
 

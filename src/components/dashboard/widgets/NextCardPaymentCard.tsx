@@ -6,6 +6,7 @@ import CreditCardIcon from '@mui/icons-material/CreditCard'
 import AppCard from '../../ui/AppCard'
 import { formatDateShort } from '../../dataviz/format'
 import { daysUntil } from '../homeMetrics'
+import { useDueText } from '../../creditCards/useDueText'
 import type { UpcomingCardPayment } from '../../../api/dashboardApi'
 import { linearGradient, onGradient, radii } from '../../../theme/tokens'
 import { cardGradientFor } from '../../creditCards/cardsSummary'
@@ -20,6 +21,7 @@ interface NextCardPaymentCardProps {
 /** El pago de tarjeta más cercano: nombre, "Vence en N días · 11 dic" y monto; el ícono lleva el degradado de esa tarjeta. */
 export default function NextCardPaymentCard({ payment, today, amount, onOpen }: NextCardPaymentCardProps) {
   const { t } = useTranslation('dashboard')
+  const dueText = useDueText()
 
   if (!payment) {
     return (
@@ -58,7 +60,7 @@ export default function NextCardPaymentCard({ payment, today, amount, onOpen }: 
             {payment.creditCardName}
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('nextCardPayment.dueIn', { count: daysUntil(today, payment.dueDate) })} · {formatDateShort(payment.dueDate)}
+            {dueText(daysUntil(today, payment.dueDate))} · {formatDateShort(payment.dueDate)}
           </Typography>
         </Box>
         <Typography variant="amount" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
