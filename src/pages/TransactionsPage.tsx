@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import Grid from '@mui/material/Grid'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -13,20 +12,19 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
 import ViewListIcon from '@mui/icons-material/ViewList'
 import { listAccounts } from '../api/accountsApi'
 import { listCategories } from '../api/categoriesApi'
-import { deleteTransaction, listTransactions, type Transaction } from '../api/transactionsApi'
-import { getApiErrorMessage } from '../api/apiError'
+import { listTransactions, type Transaction } from '../api/transactionsApi'
 import { formatMoney } from '../components/dataviz/format'
-import ConfirmDialog from '../components/common/ConfirmDialog'
 import EditTransactionDialog from '../components/transactions/EditTransactionDialog'
-import DayMovementsCard, { type MovementLookups } from '../components/transactions/DayMovementsCard'
+import DayMovementsCard from '../components/transactions/DayMovementsCard'
+import { useMovementLookups } from '../components/transactions/useMovementLookups'
 import MovementsListView from '../components/transactions/MovementsListView'
-import SpendingCalendar from '../components/transactions/SpendingCalendar'
+import CalendarView from '../components/transactions/CalendarView'
+import DeleteTransactionDialog from '../components/transactions/DeleteTransactionDialog'
 import TransactionActionsMenu, { type ActionsTarget } from '../components/transactions/TransactionActionsMenu'
 import { canDelete } from '../components/transactions/transactionActions'
 import { monthSpending } from '../components/transactions/monthSpending'
 import ScheduledChargesSection from '../components/scheduledCharges/ScheduledChargesSection'
 import { isEligibleAccount } from '../components/scheduledCharges/schedule'
-import AppCard from '../components/ui/AppCard'
 import FilterChips from '../components/ui/FilterChips'
 import PageHeader from '../components/ui/PageHeader'
 import SegmentedControl from '../components/ui/SegmentedControl'
@@ -34,11 +32,13 @@ import { localTodayIso, monthKey, type YearMonth } from '../components/ui/calend
 
 type View = 'calendar' | 'list'
 
+/** Cuentas de retiro: no admiten cargos programados. */
+const NO_SCHEDULED_CHARGES = new Set(['AFORE', 'PPR'])
+
 const monthOf = (iso: string): YearMonth => ({ year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) })
 
 export default function TransactionsPage() {
   const { t } = useTranslation('transactions')
-  const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const today = localTodayIso()
   const [view, setView] = useState<View>('calendar')
@@ -47,18 +47,6 @@ export default function TransactionsPage() {
   const [actionsFor, setActionsFor] = useState<ActionsTarget | null>(null)
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteTransaction,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
-      queryClient.invalidateQueries({ queryKey: ['transactions'] })
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      setDeletingTransaction(null)
-    },
-    onError: (err) => setDeleteError(getApiErrorMessage(err, t('common:errors.generic'))),
-  })
 
   const { data: accounts, isLoading: accountsLoading, isError: accountsError } = useQuery({
     queryKey: ['accounts'],
@@ -77,19 +65,10 @@ export default function TransactionsPage() {
     enabled: Boolean(accounts),
   })
 
-  const lookups = useMemo<MovementLookups>(() => {
-    const categoryNames = new Map((categories ?? []).map((c) => [c.id, c.name]))
-    const accountsById = new Map((accounts ?? []).map((a) => [a.id, a]))
-    return {
-      categoryName: (id) => categoryNames.get(id),
-      accountName: (id) => accountsById.get(id)?.name,
-      currencyOf: (id) => accountsById.get(id)?.currency ?? 'MXN',
-    }
-  }, [categories, accounts])
+  const lookups = useMovementLookups(categories, accounts)
 
   const spending = useMemo(() => monthSpending(transactions ?? [], month), [transactions, month])
   const ofMonth = useMemo(() => (transactions ?? []).filter((tx) => tx.date.startsWith(monthKey(month))), [transactions, month])
-  const dayTransactions = selectedDay ? ofMonth.filter((tx) => tx.date.startsWith(selectedDay)) : []
 
   if (accountsLoading) {
     return (
@@ -166,7 +145,7 @@ export default function TransactionsPage() {
       </Stack>
 
       {/* Con una cuenta elegida, esta página hace de «detalle de la cuenta» (es a donde lleva la tarjeta en Cuentas). */}
-      {selectedAccount && selectedAccount.type !== 'AFORE' && selectedAccount.type !== 'PPR' && (
+      {selectedAccount && !NO_SCHEDULED_CHARGES.has(selectedAccount.type) && (
         <Box sx={{ mb: 3 }}>
           <ScheduledChargesSection accountId={selectedAccount.id} canCreate={isEligibleAccount(selectedAccount)} />
         </Box>
@@ -181,29 +160,15 @@ export default function TransactionsPage() {
       {transactionsError && <Alert severity="error">{t('loadError')}</Alert>}
 
       {transactions && view === 'calendar' && (
-        <Grid container spacing={2} sx={{ alignItems: 'flex-start' }}>
-          <Grid size={{ xs: 12, md: 7 }}>
-            <SpendingCalendar
-              month={month}
-              onMonthChange={changeMonth}
-              spending={spending}
-              today={today}
-              selectedDay={selectedDay}
-              onSelectDay={setSelectedDay}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 5 }}>
-            {selectedDay ? (
-              dayCard(selectedDay, dayTransactions)
-            ) : (
-              <AppCard>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {t('calendar.pickDay')}
-                </Typography>
-              </AppCard>
-            )}
-          </Grid>
-        </Grid>
+        <CalendarView
+          month={month}
+          onMonthChange={changeMonth}
+          spending={spending}
+          today={today}
+          selectedDay={selectedDay}
+          onSelectDay={setSelectedDay}
+          dayContent={selectedDay && dayCard(selectedDay, ofMonth.filter((tx) => tx.date.startsWith(selectedDay)))}
+        />
       )}
 
       {transactions && view === 'list' && (
@@ -214,25 +179,12 @@ export default function TransactionsPage() {
         target={actionsFor}
         onClose={() => setActionsFor(null)}
         onEdit={setEditingTransaction}
-        onDelete={(transaction) => {
-          setDeleteError(null)
-          setDeletingTransaction(transaction)
-        }}
+        onDelete={setDeletingTransaction}
       />
 
       <EditTransactionDialog transaction={editingTransaction} onClose={() => setEditingTransaction(null)} />
 
-      <ConfirmDialog
-        open={deletingTransaction !== null}
-        title={t('deleteDialog.title')}
-        description={t('deleteDialog.description', {
-          description: deletingTransaction?.description || deletingTransaction?.merchant || t(`types.${deletingTransaction?.type}`),
-        })}
-        error={deleteError}
-        loading={deleteMutation.isPending}
-        onCancel={() => setDeletingTransaction(null)}
-        onConfirm={() => deletingTransaction && deleteMutation.mutate(deletingTransaction.id)}
-      />
+      <DeleteTransactionDialog transaction={deletingTransaction} onClose={() => setDeletingTransaction(null)} />
     </Box>
   )
 }
