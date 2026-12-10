@@ -1,5 +1,7 @@
 {
   "heading": "Movimientos",
+  "newTransaction": "Nuevo movimiento",
+  "newTransactionShort": "Nuevo",
   "accountSelectorLabel": "Cuenta",
   "allAccounts": "Todas las cuentas",
   "loadError": "No se pudieron cargar los movimientos.",

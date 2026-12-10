@@ -8,6 +8,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import AddIcon from '@mui/icons-material/Add'
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
 import ViewListIcon from '@mui/icons-material/ViewList'
 import { listAccounts } from '../api/accountsApi'
@@ -15,6 +16,7 @@ import { listCategories } from '../api/categoriesApi'
 import { listTransactions, type Transaction } from '../api/transactionsApi'
 import { formatMoney } from '../components/dataviz/format'
 import EditTransactionDialog from '../components/transactions/EditTransactionDialog'
+import TransactionFormDialog from '../components/transactions/TransactionFormDialog'
 import DayMovementsCard from '../components/transactions/DayMovementsCard'
 import { useMovementLookups } from '../components/transactions/useMovementLookups'
 import MovementsListView from '../components/transactions/MovementsListView'
@@ -27,6 +29,7 @@ import ScheduledChargesSection from '../components/scheduledCharges/ScheduledCha
 import { isEligibleAccount } from '../components/scheduledCharges/schedule'
 import FilterChips from '../components/ui/FilterChips'
 import PageHeader from '../components/ui/PageHeader'
+import PillButton from '../components/ui/PillButton'
 import SegmentedControl from '../components/ui/SegmentedControl'
 import { localTodayIso, monthKey, type YearMonth } from '../components/ui/calendar'
 
@@ -44,6 +47,7 @@ export default function TransactionsPage() {
   const [view, setView] = useState<View>('calendar')
   const [month, setMonth] = useState<YearMonth>(() => monthOf(today))
   const [selectedDay, setSelectedDay] = useState<string | null>(today)
+  const [newOpen, setNewOpen] = useState(false)
   const [actionsFor, setActionsFor] = useState<ActionsTarget | null>(null)
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null)
@@ -66,6 +70,7 @@ export default function TransactionsPage() {
   })
 
   const lookups = useMovementLookups(categories, accounts)
+  const activeAccounts = useMemo(() => (accounts ?? []).filter((a) => a.status === 'ACTIVE'), [accounts])
 
   const spending = useMemo(() => monthSpending(transactions ?? [], month), [transactions, month])
   const ofMonth = useMemo(() => (transactions ?? []).filter((tx) => tx.date.startsWith(monthKey(month))), [transactions, month])
@@ -120,6 +125,18 @@ export default function TransactionsPage() {
       <PageHeader
         title={t('heading')}
         overline={selectedAccount && `${selectedAccount.name} · ${formatMoney(selectedAccount.balance, selectedAccount.currency)}`}
+        actions={
+          // Además del FAB global: este propone la cuenta elegida en los filtros.
+          <PillButton startIcon={<AddIcon />} onClick={() => setNewOpen(true)} disabled={activeAccounts.length === 0} aria-label={t('newTransaction')}>
+            {/* En móvil el título no cabe junto al texto completo. */}
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+              {t('newTransaction')}
+            </Box>
+            <Box component="span" sx={{ display: { sm: 'none' } }}>
+              {t('newTransactionShort')}
+            </Box>
+          </PillButton>
+        }
       />
 
       <Stack sx={{ gap: 2, mb: 3 }}>
@@ -181,6 +198,8 @@ export default function TransactionsPage() {
         onEdit={setEditingTransaction}
         onDelete={setDeletingTransaction}
       />
+
+      <TransactionFormDialog open={newOpen} accounts={activeAccounts} defaultAccountId={accountId || undefined} onClose={() => setNewOpen(false)} />
 
       <EditTransactionDialog transaction={editingTransaction} onClose={() => setEditingTransaction(null)} />
 
