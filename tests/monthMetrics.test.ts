@@ -94,6 +94,10 @@ describe('variation', () => {
     assert.equal(variation(100, 0), null)
   })
 
+  test('un mes anterior con gasto menor a un peso sí compara', () => {
+    assert.equal(variation(1, 0.5), 1)
+  })
+
   test('sin gasto en ninguno de los dos meses tampoco', () => {
     assert.equal(variation(0, 0), null)
   })

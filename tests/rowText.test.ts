@@ -31,6 +31,13 @@ describe('rowText', () => {
     assert.equal(rowText({ ...base, balanceEffect: 100 }, { account: 'Nu', counterAccount: 'BBVA', typeLabel: 'Transferencia' }).method, 'BBVA → Nu')
   })
 
+  test('solo un efecto negativo es salida: centavos de entrada o cero se leen como entrada', () => {
+    const names = { account: 'Nu', counterAccount: 'BBVA', typeLabel: 'Transferencia' }
+    assert.equal(rowText({ ...base, balanceEffect: 0.5 }, names).method, 'BBVA → Nu')
+    assert.equal(rowText({ ...base, balanceEffect: 0 }, names).method, 'BBVA → Nu')
+    assert.equal(rowText({ ...base, balanceEffect: -0.5 }, names).method, 'Nu → BBVA')
+  })
+
   test('sin nombres conocidos el método queda vacío', () => {
     assert.equal(rowText(base, { typeLabel: 'Gasto' }).method, '')
   })
