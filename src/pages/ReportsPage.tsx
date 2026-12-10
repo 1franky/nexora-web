@@ -33,7 +33,7 @@ import PageHeader from '../components/ui/PageHeader'
 import StatTile from '../components/ui/StatTile'
 import { daysInMonth, localTodayIso, monthKey, shiftMonth, type YearMonth } from '../components/ui/calendar'
 import { categoryPalette } from '../theme/tokens'
-import { pickByKey } from '../theme/pickColor'
+import { pickByOrder } from '../theme/pickColor'
 
 /** Meses de la tendencia (incluye el elegido); el anterior también sirve para la variación. */
 const TREND_MONTHS = 6
@@ -74,23 +74,25 @@ export default function ReportsPage() {
   }, [data, month, months, today])
 
   const palette = categoryPalette[theme.palette.mode]
-  // Mismo color que el cuadro de la fila en Movimientos: por id de categoría; sin categoría, por tipo.
-  const categoryRows = (shares: Share[], fallbackKey: string): ShareRow[] => {
+  // Colores por orden (no por id): en la dona y su lista no se repiten mientras alcance la paleta.
+  const categoryRows = (shares: Share[]): ShareRow[] => {
     const names = new Map((categories ?? []).map((c) => [c.id, c.name]))
-    return shares.map((share) => ({ ...share, label: names.get(share.key) ?? t('noCategory'), color: pickByKey(palette, share.key || fallbackKey).main }))
+    return shares.map((share, index) => {
+      const { key: colorKey, main: color } = pickByOrder(palette, index)
+      return { ...share, label: names.get(share.key) ?? t('noCategory'), color, colorKey }
+    })
   }
-  // Cuentas: colores por orden (no por id) para que en una misma barra nunca se repitan.
   const accountNames = new Map((accounts ?? []).map((a) => [a.id, a.name]))
   const accountRows: ShareRow[] = metrics.byAccount.map((share, index) => ({
     ...share,
     label: accountNames.get(share.key) ?? '—',
-    color: palette[index % palette.length].main,
+    color: pickByOrder(palette, index).main,
   }))
 
   const monthName = new Intl.DateTimeFormat('es-MX', { month: 'long' }).format(new Date(month.year, month.month - 1, 1))
   const previousMonthShort = formatMonthShort(monthKey(shiftMonth(month, -1)))
-  const spendingRows = categoryRows(metrics.spendingByCategory, 'EXPENSE')
-  const incomeRows = categoryRows(metrics.incomeByCategory, 'INCOME')
+  const spendingRows = categoryRows(metrics.spendingByCategory)
+  const incomeRows = categoryRows(metrics.incomeByCategory)
   const { change, averages, totals } = metrics
 
   return (

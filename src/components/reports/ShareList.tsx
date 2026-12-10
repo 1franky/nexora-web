@@ -10,6 +10,8 @@ import type { Share } from './monthMetrics'
 export interface ShareRow extends Share {
   label: string
   color: string
+  /** Clave de la paleta de categorías de `color`, para que el cuadro del ícono sea del mismo color que la barra. */
+  colorKey?: string
 }
 
 interface ShareListProps {
@@ -24,7 +26,7 @@ export default function ShareList({ rows, iconType }: ShareListProps) {
     <Stack sx={{ gap: 2 }}>
       {rows.map((row) => (
         <Stack key={row.key} direction="row" sx={{ gap: 1.75, alignItems: 'center' }}>
-          <CategoryIconTile id={row.key || iconType} icon={movementIcon(iconType)} />
+          <CategoryIconTile id={row.key || iconType} colorKey={row.colorKey} icon={movementIcon(iconType)} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}>
               <Typography variant="body1" noWrap sx={{ fontWeight: 600 }}>

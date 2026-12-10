@@ -22,8 +22,22 @@ export function stableHash(text: string): number {
   return hash >>> 0
 }
 
+function requireOptions(options: readonly unknown[], caller: string): void {
+  if (options.length === 0) throw new Error(`${caller}: la paleta está vacía`)
+}
+
 export function pickByKey<T extends { key: string }>(options: readonly T[], id: string, storedKey?: string | null): T {
-  if (options.length === 0) throw new Error('pickByKey: la paleta está vacía')
+  requireOptions(options, 'pickByKey')
   const storedIndex = options.findIndex((option) => option.key === storedKey)
   return options[storedIndex >= 0 ? storedIndex : stableHash(id) % options.length]
+}
+
+/**
+ * Por posición, para gráficas donde cada parte debe distinguirse (dona,
+ * barra apilada): sin repetir mientras alcance la paleta. El hash por id
+ * puede dar el mismo color a dos categorías vecinas.
+ */
+export function pickByOrder<T>(options: readonly T[], index: number): T {
+  requireOptions(options, 'pickByOrder')
+  return options[index % options.length]
 }
