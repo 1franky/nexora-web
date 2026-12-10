@@ -38,6 +38,8 @@ declare module '@mui/material/Button' {
 /** Cifras de ancho fijo: los montos alinean en columnas y no "bailan" al cambiar. */
 const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const
 
+const FONT_FAMILY = '"Roboto", "Helvetica", "Arial", sans-serif'
+
 export function createNexoraTheme(mode: ResolvedThemeMode): Theme {
   const t = tokens[mode]
   const isDark = mode === 'dark'
@@ -60,16 +62,17 @@ export function createNexoraTheme(mode: ResolvedThemeMode): Theme {
     // Base para `sx={{ borderRadius: n }}` (n × 14). Tarjetas/botones fijan su radio en px abajo.
     shape: { borderRadius: radii.input },
     typography: {
-      fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+      fontFamily: FONT_FAMILY,
       // h4 es el título de página en todas las pantallas.
       h4: { fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.01em' },
       h5: { fontWeight: 700 },
       h6: { fontWeight: 700 },
       subtitle1: { fontWeight: 600 },
       button: { textTransform: 'none', fontWeight: 600 },
-      // Tamaño explícito: dentro de un <button> (filas clickeables) no se hereda el del body.
-      amount: { fontSize: '1rem', fontWeight: 600, ...tabularNums },
-      heroAmount: { fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.15, ...tabularNums },
+      // Variantes propias: MUI no les pone fuente ni interlineado, y dentro de un <button>
+      // (filas y tiles clickeables) el navegador no los hereda: saldrían en Arial y más arriba.
+      amount: { fontFamily: FONT_FAMILY, fontSize: '1rem', fontWeight: 600, lineHeight: 1.5, ...tabularNums },
+      heroAmount: { fontFamily: FONT_FAMILY, fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.15, ...tabularNums },
     },
     components: {
       MuiTypography: {

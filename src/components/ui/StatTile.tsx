@@ -26,7 +26,7 @@ const toneColor = { default: 'text.primary', positive: 'success.main', negative:
  */
 export default function StatTile({ label, value, icon, caption, tone = 'default', onClick }: StatTileProps) {
   return (
-    <AppCard onClick={onClick} sx={{ height: '100%', minWidth: 0, '& .MuiCardContent-root': { p: { xs: 1.5, sm: 2.5 } } }}>
+    <AppCard onClick={onClick} sx={{ height: '100%', minWidth: 0, '& .MuiCardContent-root': { p: { xs: 1.25, sm: 2.5 } } }}>
       {icon && (
         <Box
           aria-hidden
@@ -45,10 +45,10 @@ export default function StatTile({ label, value, icon, caption, tone = 'default'
           {icon}
         </Box>
       )}
-      {/* En filas de 3 a 360 px la etiqueta debe caber en una línea: letra un poco menor en xs; la elipsis solo es último recurso. */}
+      {/* En filas de 3 a 360 px la etiqueta (hasta «Prom. semanal») debe caber en una línea: letra y relleno menores en xs; la elipsis solo es último recurso. */}
       <Typography
         variant="body2"
-        sx={{ color: 'text.secondary', fontSize: { xs: '0.8125rem', sm: '0.875rem' }, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+        sx={{ color: 'text.secondary', fontSize: { xs: '0.75rem', sm: '0.875rem' }, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
       >
         {label}
       </Typography>

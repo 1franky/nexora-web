@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatCurrencyIn, formatMoney } from '../src/components/dataviz/format.ts'
+import { formatCurrencyIn, formatDateShort, formatDateWithYear, formatDayLong, formatMoney, formatMoneyShort, formatMonthLong, formatMonthShort } from '../src/components/dataviz/format.ts'
 
 describe('formatMoney', () => {
   test('cero sin decimales', () => {
@@ -63,5 +63,56 @@ describe('formatCurrencyIn', () => {
   test('un código de moneda inválido no rompe la vista: número y código', () => {
     assert.equal(formatCurrencyIn(12.3, 'NO-ES-MONEDA'), '12.30 NO-ES-MONEDA')
     assert.equal(formatCurrencyIn(7, 'NO-ES-MONEDA'), '7.00 NO-ES-MONEDA')
+  })
+})
+
+describe('formatMoneyShort', () => {
+  test('menos de mil: pesos enteros', () => {
+    assert.equal(formatMoneyShort(512), '$512')
+    assert.equal(formatMoneyShort(202.5), '$203')
+    assert.equal(formatMoneyShort(0.4), '$0')
+  })
+
+  test('miles con una decimal y sufijo k, sin ".0"', () => {
+    assert.equal(formatMoneyShort(1500), '$1.5k')
+    assert.equal(formatMoneyShort(1000), '$1k')
+    assert.equal(formatMoneyShort(12_040), '$12k')
+    assert.equal(formatMoneyShort(999.6), '$1k')
+  })
+
+  test('millones con sufijo M', () => {
+    assert.equal(formatMoneyShort(1_250_000), '$1.3M')
+    assert.equal(formatMoneyShort(999_960), '$1M')
+  })
+
+  test('negativos llevan el signo antes del símbolo', () => {
+    assert.equal(formatMoneyShort(-1500), '-$1.5k')
+  })
+})
+
+describe('formatDayLong', () => {
+  test('día de la semana con mayúscula, número y mes, sin coma', () => {
+    assert.equal(formatDayLong('2026-12-03'), 'Jueves 3 de diciembre')
+    assert.equal(formatDayLong('2027-01-31'), 'Domingo 31 de enero')
+  })
+})
+
+describe('fechas y meses', () => {
+  test('día corto sin punto', () => {
+    assert.equal(formatDateShort('2026-08-28'), '28 ago')
+  })
+
+  test('día con año sin punto', () => {
+    assert.equal(formatDateWithYear('2027-03-03'), '3 mar 2027')
+  })
+
+  test('mes corto y mes largo desde "yyyy-MM"', () => {
+    assert.equal(formatMonthShort('2026-08'), 'ago')
+    assert.equal(formatMonthLong('2026-08'), 'agosto de 2026')
+  })
+
+  test('el 1 de enero no se corre al año anterior', () => {
+    assert.equal(formatDateWithYear('2027-01-01'), '1 ene 2027')
+    assert.equal(formatMonthShort('2027-01'), 'ene')
   })
 })

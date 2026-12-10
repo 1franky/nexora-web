@@ -20,12 +20,17 @@ export function formatCurrencyCompact(value: number): string {
   return compactCurrencyFormatter.format(value)
 }
 
+/** "2026-08-28" o "2026-08" -> fecha local (día 1 si no trae día), sin corrimiento por zona horaria. */
+function localDate(iso: string): Date {
+  const [year, month, day = 1] = iso.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
 const monthLabelFormatter = new Intl.DateTimeFormat('es-MX', { month: 'short' })
 
 /** "2026-08" -> "ago" */
 export function formatMonthShort(yearMonth: string): string {
-  const [year, month] = yearMonth.split('-').map(Number)
-  const label = monthLabelFormatter.format(new Date(year, month - 1, 1))
+  const label = monthLabelFormatter.format(localDate(yearMonth))
   return label.replace('.', '')
 }
 
@@ -33,16 +38,22 @@ const monthLabelFormatterLong = new Intl.DateTimeFormat('es-MX', { month: 'long'
 
 /** "2026-08" -> "agosto de 2026" */
 export function formatMonthLong(yearMonth: string): string {
-  const [year, month] = yearMonth.split('-').map(Number)
-  return monthLabelFormatterLong.format(new Date(year, month - 1, 1))
+  return monthLabelFormatterLong.format(localDate(yearMonth))
 }
 
 const dateFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
 
 /** "2026-08-28" -> "28 ago" */
 export function formatDateShort(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return dateFormatter.format(new Date(year, month - 1, day)).replace('.', '')
+  return dateFormatter.format(localDate(isoDate)).replace('.', '')
+}
+
+const dayLongFormatter = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** "2026-12-03" -> "Jueves 3 de diciembre" (encabezado de un día en Movimientos). */
+export function formatDayLong(isoDate: string): string {
+  const text = dayLongFormatter.format(localDate(isoDate)).replace(',', '')
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 const currencyFormattersByCode = new Map<string, Intl.NumberFormat>()
@@ -69,8 +80,7 @@ const dateWithYearFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric',
 
 /** "2027-03-03" -> "3 mar 2027" — cuando la fecha puede caer en otro año (p. ej. un cargo anual). */
 export function formatDateWithYear(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  return dateWithYearFormatter.format(new Date(year, month - 1, day)).replace('.', '')
+  return dateWithYearFormatter.format(localDate(isoDate)).replace('.', '')
 }
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>()
@@ -97,4 +107,20 @@ export function formatMoney(value: number, currency = 'MXN'): string {
   const withCents = moneyFormatter(currency, 2).formatToParts(value)
   const cents = withCents.find((part) => part.type === 'fraction')?.value
   return cents === '00' ? moneyFormatter(currency, 0).format(value) : withCents.map((part) => part.value).join('')
+}
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10
+
+/**
+ * Para celdas sin espacio (calendario): $512, $1.5k, $1.3M. Los cortes se
+ * deciden ya redondeados, para que $999.60 no se muestre como "$1000" ni
+ * $999,960 como "$1000k".
+ */
+export function formatMoneyShort(value: number): string {
+  const sign = value < 0 ? '-' : ''
+  const abs = Math.abs(value)
+  const thousands = oneDecimal(abs / 1_000)
+  if (thousands >= 1_000) return `${sign}$${oneDecimal(abs / 1_000_000)}M`
+  if (Math.round(abs) >= 1_000) return `${sign}$${thousands}k`
+  return `${sign}$${Math.round(abs)}`
 }

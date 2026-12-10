@@ -1,7 +1,7 @@
 /** Agrupación de movimientos por día y subtítulo `fecha · hora · método` de cada fila. */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { groupByDay, movementSubtitle } from '../src/components/ui/movements.ts'
+import { groupByDay, matchesSearch, movementSubtitle } from '../src/components/ui/movements.ts'
 
 describe('groupByDay', () => {
   test('agrupa por día, del más reciente al más antiguo', () => {
@@ -75,5 +75,30 @@ describe('movementSubtitle', () => {
     assert.equal(movementSubtitle({ date: '2026-12-03', method: 'TDC · Banco' }), '3 dic · TDC · Banco')
     assert.equal(movementSubtitle({ method: 'Efectivo' }), 'Efectivo')
     assert.equal(movementSubtitle({ date: null, time: '', method: undefined }), '')
+  })
+})
+
+describe('matchesSearch', () => {
+  const fields = ['Súper semanal', null, 'Despensa', 'Vales']
+
+  test('sin texto todo coincide', () => {
+    assert.equal(matchesSearch(fields, ''), true)
+    assert.equal(matchesSearch(fields, '   '), true)
+  })
+
+  test('busca en cualquiera de los campos', () => {
+    assert.equal(matchesSearch(fields, 'despensa'), true)
+    assert.equal(matchesSearch(fields, 'vales'), true)
+    assert.equal(matchesSearch(fields, 'farmacia'), false)
+  })
+
+  test('ignora mayúsculas y acentos en ambos lados', () => {
+    assert.equal(matchesSearch(fields, 'SUPER'), true)
+    assert.equal(matchesSearch(['Cafe y pan'], 'café'), true)
+  })
+
+  test('cada palabra debe aparecer, aunque sea en campos distintos', () => {
+    assert.equal(matchesSearch(fields, 'super vales'), true)
+    assert.equal(matchesSearch(fields, 'super farmacia'), false)
   })
 })

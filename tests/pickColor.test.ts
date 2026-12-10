@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pickByKey, stableHash } from '../src/theme/pickColor.ts'
+import { pickByKey, pickByOrder, stableHash } from '../src/theme/pickColor.ts'
 
 const options = [{ key: 'green' }, { key: 'red' }, { key: 'pink' }, { key: 'blue' }, { key: 'orange' }] as const
 
@@ -57,5 +57,25 @@ describe('stableHash', () => {
     assert.equal(stableHash(''), 0x811c9dc5)
     assert.equal(stableHash('a'), 0xe40c292c)
     assert.equal(stableHash('foobar'), 0xbf9cf968)
+  })
+})
+
+describe('pickByOrder', () => {
+  const palette = [{ key: 'green' }, { key: 'red' }, { key: 'blue' }]
+
+  test('da un color distinto a cada posición mientras alcance la paleta', () => {
+    assert.deepEqual(
+      [0, 1, 2].map((index) => pickByOrder(palette, index).key),
+      ['green', 'red', 'blue'],
+    )
+  })
+
+  test('al acabarse la paleta vuelve a empezar', () => {
+    assert.equal(pickByOrder(palette, 3).key, 'green')
+    assert.equal(pickByOrder(palette, 7).key, 'red')
+  })
+
+  test('una paleta vacía es un error de programación', () => {
+    assert.throws(() => pickByOrder([], 0), /vacía/)
   })
 })

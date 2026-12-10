@@ -13,6 +13,11 @@ export type CalendarCell = { date: string; day: number } | null
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
+/** { 2026, 12 } -> "2026-12" (el prefijo de sus fechas ISO). */
+export function monthKey({ year, month }: YearMonth): string {
+  return `${year}-${pad(month)}`
+}
+
 export function daysInMonth({ year, month }: YearMonth): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }

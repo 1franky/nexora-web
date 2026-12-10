@@ -43,3 +43,15 @@ export interface MovementSubtitleParts {
 export function movementSubtitle({ date, time, method }: MovementSubtitleParts): string {
   return [date && formatDateShort(date), time && formatTime12(time), method].filter(Boolean).join(' · ')
 }
+
+/** Minúsculas y sin acentos: "Súper" y "super" son lo mismo al buscar. */
+const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+/** Búsqueda de la lista: cada palabra del texto debe aparecer en alguno de los campos. */
+export function matchesSearch(fields: readonly (string | null | undefined)[], query: string): boolean {
+  const haystack = normalize(fields.filter(Boolean).join(' '))
+  return normalize(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word))
+}

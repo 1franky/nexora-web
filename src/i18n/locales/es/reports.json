@@ -1,41 +1,58 @@
 {
-  "title": "Reportes",
+  "title": "Métricas",
   "filters": {
+    "toggle": "Filtros",
+    "toggleCount_one": "Filtros ({{count}})",
+    "toggleCount_other": "Filtros ({{count}})",
     "from": "Desde",
     "to": "Hasta",
     "account": "Cuenta",
     "allAccounts": "Todas las cuentas",
     "type": "Tipo de movimiento",
-    "allTypes": "Todos"
+    "allTypes": "Todos",
+    "rangeChip": "Del {{from}} al {{to}}"
   },
   "invalidRange": "La fecha inicial no puede ser posterior a la fecha final.",
-  "summary": {
-    "totalIncome": "Ingresos totales",
-    "totalExpense": "Gastos totales",
-    "balance": "Balance"
+  "noCategory": "Sin categoría",
+  "tiles": {
+    "spent": "Gastado",
+    "dailyAverage": "Prom. diario",
+    "weeklyAverage": "Prom. semanal",
+    "change": "{{arrow}} {{percent}}% vs {{period}}",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días",
+    "previousPeriod": "periodo ant."
   },
-  "categories": {
-    "expensesByCategory": "Gastos por categoría",
-    "incomeByCategory": "Ingresos por categoría",
-    "noExpenses": "No hay gastos con categoría en este rango.",
-    "noIncome": "No hay ingresos con categoría en este rango."
+  "balance": {
+    "title": "Balance de {{month}}",
+    "income": "Ingresos",
+    "spending": "Gastos",
+    "left": "Te queda",
+    "barLabel": "Parte del ingreso del mes ya gastada",
+    "used": "Has gastado el {{percent}}% de tus ingresos.",
+    "noIncome": "Sin ingresos registrados.",
+    "periodTitle": "Balance del periodo"
+  },
+  "byCategory": {
+    "title": "Por tipo de gasto",
+    "total": "Total",
+    "empty": "No hay gastos en este rango."
+  },
+  "byAccount": {
+    "title": "Por forma de pago"
+  },
+  "incomeByCategory": {
+    "title": "Ingresos por categoría",
+    "empty": "No hay ingresos en este rango."
   },
   "trends": {
     "monthlyIncome": "Ingresos por mes",
-    "monthlyExpense": "Gastos por mes"
+    "monthlySpending": "Gastos por mes"
   },
-  "transactions": {
-    "heading": "Movimientos del rango",
-    "empty": "No hay movimientos en este rango.",
-    "columns": {
-      "date": "Fecha",
-      "account": "Cuenta",
-      "type": "Tipo",
-      "category": "Categoría",
-      "description": "Descripción",
-      "amount": "Monto"
-    },
-    "noCategory": "Sin categoría"
+  "movements": {
+    "heading_one": "{{count}} movimiento",
+    "heading_other": "{{count}} movimientos",
+    "empty": "No hay movimientos en este rango."
   },
   "types": {
     "INCOME": "Ingreso",
@@ -47,8 +64,7 @@
     "ADJUSTMENT": "Ajuste"
   },
   "table": {
-    "category": "Categoría",
-    "amount": "Monto",
-    "month": "Mes"
+    "month": "Mes",
+    "amount": "Monto"
   }
 }

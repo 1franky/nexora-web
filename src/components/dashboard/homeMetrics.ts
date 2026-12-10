@@ -7,7 +7,7 @@
  * Limitación: suma montos en la moneda de cada cuenta (el backend convierte a
  * la base); con cuentas solo en MXN coincide con el dashboard.
  */
-import { addDays, daysInMonth, mondayIndexOf, type YearMonth } from '../ui/calendar.ts'
+import { addDays, daysInMonth, monthKey, mondayIndexOf, type YearMonth } from '../ui/calendar.ts'
 
 export interface MovementLike {
   date: string
@@ -29,26 +29,31 @@ export interface SpendingSummary {
 
 const SPENDING_TYPES = new Set(['EXPENSE', 'CREDIT_CARD_PURCHASE'])
 
-function spendingByDay(movements: readonly MovementLike[]): { day: string; amount: number }[] {
+export function isSpending(movement: MovementLike): boolean {
+  return SPENDING_TYPES.has(movement.type) && movement.status !== 'VOIDED'
+}
+
+/** Cada gasto como { día, monto }; lo comparten Inicio, Movimientos y Métricas para que "gasto" signifique lo mismo. */
+export function spendingByDay(movements: readonly MovementLike[]): { day: string; amount: number }[] {
   return movements
-    .filter((movement) => SPENDING_TYPES.has(movement.type) && movement.status !== 'VOIDED')
+    .filter(isSpending)
     .map((movement) => ({ day: movement.date.slice(0, 10), amount: movement.amount }))
 }
 
-const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0)
+export const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0)
 
 /** Días del mes que cuentan para el promedio: todos si ya pasó, hasta hoy si es el actual, ninguno si es futuro. */
 function elapsedDays(ym: YearMonth, today: string): number {
-  const monthKey = `${ym.year}-${String(ym.month).padStart(2, '0')}`
+  const key = monthKey(ym)
   const todayKey = today.slice(0, 7)
-  if (monthKey < todayKey) return daysInMonth(ym)
-  return monthKey === todayKey ? Number(today.slice(8, 10)) : 0
+  if (key < todayKey) return daysInMonth(ym)
+  return key === todayKey ? Number(today.slice(8, 10)) : 0
 }
 
 export function spendingSummary(movements: readonly MovementLike[], today: string, month: YearMonth): SpendingSummary {
   const spending = spendingByDay(movements)
   const weekStart = addDays(today, -mondayIndexOf(today))
-  const monthPrefix = `${month.year}-${String(month.month).padStart(2, '0')}-`
+  const monthPrefix = `${monthKey(month)}-`
   const inMonth = spending.filter((item) => item.day.startsWith(monthPrefix))
   const monthTotal = sum(inMonth.map((item) => item.amount))
   const days = elapsedDays(month, today)

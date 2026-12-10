@@ -1,65 +1,56 @@
 import { useMemo, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
-import IconButton from '@mui/material/IconButton'
 import Link from '@mui/material/Link'
-import MenuItem from '@mui/material/MenuItem'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
-import DeleteIcon from '@mui/icons-material/Delete'
-import EditIcon from '@mui/icons-material/Edit'
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
+import ViewListIcon from '@mui/icons-material/ViewList'
 import { listAccounts } from '../api/accountsApi'
 import { listCategories } from '../api/categoriesApi'
-import { deleteTransaction, listTransactions, type Transaction } from '../api/transactionsApi'
-import { getApiErrorMessage } from '../api/apiError'
-import { formatCurrencyIn, formatDateShort } from '../components/dataviz/format'
-import EmptyChartState from '../components/dataviz/EmptyChartState'
-import ConfirmDialog from '../components/common/ConfirmDialog'
+import { listTransactions, type Transaction } from '../api/transactionsApi'
+import { formatMoney } from '../components/dataviz/format'
 import EditTransactionDialog from '../components/transactions/EditTransactionDialog'
 import TransactionFormDialog from '../components/transactions/TransactionFormDialog'
-import ScheduledBadge from '../components/scheduledCharges/ScheduledBadge'
+import DayMovementsCard from '../components/transactions/DayMovementsCard'
+import { useMovementLookups } from '../components/transactions/useMovementLookups'
+import MovementsListView from '../components/transactions/MovementsListView'
+import CalendarView from '../components/transactions/CalendarView'
+import DeleteTransactionDialog from '../components/transactions/DeleteTransactionDialog'
+import TransactionActionsMenu, { type ActionsTarget } from '../components/transactions/TransactionActionsMenu'
+import { canDelete } from '../components/transactions/transactionActions'
+import { monthSpending } from '../components/transactions/monthSpending'
 import ScheduledChargesSection from '../components/scheduledCharges/ScheduledChargesSection'
 import { isEligibleAccount } from '../components/scheduledCharges/schedule'
+import FilterChips from '../components/ui/FilterChips'
+import PageHeader from '../components/ui/PageHeader'
+import PillButton from '../components/ui/PillButton'
+import SegmentedControl from '../components/ui/SegmentedControl'
+import { localTodayIso, monthKey, type YearMonth } from '../components/ui/calendar'
 
-/** Editar solo aplica a lo que este mismo diálogo "Nuevo movimiento" crea; transferencias se editan borrando/recreando. */
-const EDITABLE_TYPES = new Set(['INCOME', 'EXPENSE'])
-/** Compra/pago de tarjeta se gestionan desde el detalle de la tarjeta, no desde aquí. */
-const DELETABLE_TYPES = new Set(['INCOME', 'EXPENSE', 'TRANSFER'])
+type View = 'calendar' | 'list'
+
+/** Cuentas de retiro: no admiten cargos programados. */
+const NO_SCHEDULED_CHARGES = new Set(['AFORE', 'PPR'])
+
+const monthOf = (iso: string): YearMonth => ({ year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) })
 
 export default function TransactionsPage() {
   const { t } = useTranslation('transactions')
-  const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const today = localTodayIso()
+  const [view, setView] = useState<View>('calendar')
+  const [month, setMonth] = useState<YearMonth>(() => monthOf(today))
+  const [selectedDay, setSelectedDay] = useState<string | null>(today)
+  const [newOpen, setNewOpen] = useState(false)
+  const [actionsFor, setActionsFor] = useState<ActionsTarget | null>(null)
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteTransaction,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
-      queryClient.invalidateQueries({ queryKey: ['transactions'] })
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      setDeletingTransaction(null)
-    },
-    onError: (err) => setDeleteError(getApiErrorMessage(err, t('common:errors.generic'))),
-  })
 
   const { data: accounts, isLoading: accountsLoading, isError: accountsError } = useQuery({
     queryKey: ['accounts'],
@@ -78,10 +69,11 @@ export default function TransactionsPage() {
     enabled: Boolean(accounts),
   })
 
-  const categoryNameById = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c.name])), [categories])
-  const accountNameById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a.name])), [accounts])
-  const accountCurrencyById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a.currency])), [accounts])
+  const lookups = useMovementLookups(categories, accounts)
   const activeAccounts = useMemo(() => (accounts ?? []).filter((a) => a.status === 'ACTIVE'), [accounts])
+
+  const spending = useMemo(() => monthSpending(transactions ?? [], month), [transactions, month])
+  const ofMonth = useMemo(() => (transactions ?? []).filter((tx) => tx.date.startsWith(monthKey(month))), [transactions, month])
 
   if (accountsLoading) {
     return (
@@ -98,9 +90,7 @@ export default function TransactionsPage() {
   if (!accounts || accounts.length === 0) {
     return (
       <Box>
-        <Typography variant="h4" component="h1" gutterBottom>
-          {t('heading')}
-        </Typography>
+        <PageHeader title={t('heading')} />
         <Box sx={{ py: 4, textAlign: 'center' }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {t('needsAccount')}{' '}
@@ -113,43 +103,67 @@ export default function TransactionsPage() {
     )
   }
 
+  const changeMonth = (next: YearMonth) => {
+    setMonth(next)
+    setSelectedDay(today.startsWith(monthKey(next)) ? today : null)
+  }
+
+  const dayCard = (date: string, items: readonly Transaction[]) => (
+    <DayMovementsCard
+      key={date}
+      date={date}
+      today={today}
+      transactions={items}
+      lookups={lookups}
+      canAct={(transaction) => canDelete(transaction.type)}
+      onAct={(transaction, anchor) => setActionsFor({ transaction, anchor })}
+    />
+  )
+
   return (
     <Box>
-      <Stack sx={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-        <Typography variant="h4" component="h1">
-          {t('heading')}
-        </Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialogOpen(true)} disabled={activeAccounts.length === 0}>
-          {t('newTransaction')}
-        </Button>
-      </Stack>
+      <PageHeader
+        title={t('heading')}
+        overline={selectedAccount && `${selectedAccount.name} · ${formatMoney(selectedAccount.balance, selectedAccount.currency)}`}
+        actions={
+          // Además del FAB global: este propone la cuenta elegida en los filtros.
+          <PillButton startIcon={<AddIcon />} onClick={() => setNewOpen(true)} disabled={activeAccounts.length === 0} aria-label={t('newTransaction')}>
+            {/* En móvil el título no cabe junto al texto completo. */}
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+              {t('newTransaction')}
+            </Box>
+            <Box component="span" sx={{ display: { sm: 'none' } }}>
+              {t('newTransactionShort')}
+            </Box>
+          </PillButton>
+        }
+      />
 
-      <Stack sx={{ flexDirection: 'row', alignItems: 'center', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-        <TextField
-          select
-          size="small"
-          label={t('accountSelectorLabel')}
-          value={accountId}
-          onChange={(event) => setSearchParams(event.target.value ? { accountId: event.target.value } : {})}
-          sx={{ minWidth: 260 }}
-        >
-          <MenuItem value="">{t('allAccounts')}</MenuItem>
-          {accounts.map((account) => (
-            <MenuItem key={account.id} value={account.id}>
-              {account.name} ({account.currency})
-            </MenuItem>
-          ))}
-        </TextField>
-        {selectedAccount && (
-          <Typography variant="h6" sx={{ fontVariantNumeric: 'proportional-nums' }}>
-            {formatCurrencyIn(selectedAccount.balance, selectedAccount.currency)}
-          </Typography>
+      <Stack sx={{ gap: 2, mb: 3 }}>
+        <Box sx={{ maxWidth: { md: 420 } }}>
+          <SegmentedControl<View>
+            aria-label={t('views.label')}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'calendar', label: t('views.calendar'), icon: <CalendarMonthIcon fontSize="small" /> },
+              { value: 'list', label: t('views.list'), icon: <ViewListIcon fontSize="small" /> },
+            ]}
+          />
+        </Box>
+        {accounts.length > 1 && (
+          <FilterChips
+            aria-label={t('accountSelectorLabel')}
+            value={accountId}
+            onChange={(value) => setSearchParams(value ? { accountId: value } : {})}
+            options={[{ value: '', label: t('allAccounts') }, ...accounts.map((account) => ({ value: account.id, label: account.name }))]}
+          />
         )}
       </Stack>
 
       {/* Con una cuenta elegida, esta página hace de «detalle de la cuenta» (es a donde lleva la tarjeta en Cuentas). */}
-      {selectedAccount && selectedAccount.type !== 'AFORE' && selectedAccount.type !== 'PPR' && (
-        <Box sx={{ mb: 4 }}>
+      {selectedAccount && !NO_SCHEDULED_CHARGES.has(selectedAccount.type) && (
+        <Box sx={{ mb: 3 }}>
           <ScheduledChargesSection accountId={selectedAccount.id} canCreate={isEligibleAccount(selectedAccount)} />
         </Box>
       )}
@@ -162,100 +176,34 @@ export default function TransactionsPage() {
 
       {transactionsError && <Alert severity="error">{t('loadError')}</Alert>}
 
-      {transactions && transactions.length === 0 && <EmptyChartState message={t('empty')} />}
-
-      {transactions && transactions.length > 0 && (
-        <Paper variant="outlined">
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('columns.date')}</TableCell>
-                  {!accountId && <TableCell>{t('columns.account')}</TableCell>}
-                  <TableCell>{t('columns.type')}</TableCell>
-                  <TableCell>{t('columns.category')}</TableCell>
-                  <TableCell>{t('columns.description')}</TableCell>
-                  <TableCell align="right">{t('columns.amount')}</TableCell>
-                  <TableCell align="right" />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {transactions.map((transaction: Transaction) => (
-                  <TableRow key={transaction.id}>
-                    <TableCell>{formatDateShort(transaction.date)}</TableCell>
-                    {!accountId && <TableCell>{accountNameById.get(transaction.accountId) ?? '—'}</TableCell>}
-                    <TableCell>
-                      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                        <Chip size="small" variant="outlined" label={t(`types.${transaction.type}`)} />
-                        {transaction.scheduledChargeId && <ScheduledBadge />}
-                      </Stack>
-                    </TableCell>
-                    <TableCell>
-                      {transaction.categoryId
-                        ? categoryNameById.get(transaction.categoryId) ?? t('noCategory')
-                        : transaction.counterAccountId
-                          ? accountNameById.get(transaction.counterAccountId) ?? '—'
-                          : transaction.merchant ?? t('noCategory')}
-                    </TableCell>
-                    <TableCell>{transaction.description ?? '—'}</TableCell>
-                    <TableCell
-                      align="right"
-                      sx={{
-                        fontVariantNumeric: 'tabular-nums',
-                        fontWeight: 600,
-                        color: transaction.balanceEffect >= 0 ? 'success.main' : 'error.main',
-                      }}
-                    >
-                      {transaction.balanceEffect >= 0 ? '+' : ''}
-                      {formatCurrencyIn(transaction.balanceEffect, accountCurrencyById.get(transaction.accountId) ?? 'MXN')}
-                    </TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      {EDITABLE_TYPES.has(transaction.type) && (
-                        <IconButton size="small" aria-label={t('common:actions.edit')} onClick={() => setEditingTransaction(transaction)}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      )}
-                      {DELETABLE_TYPES.has(transaction.type) && (
-                        <IconButton
-                          size="small"
-                          aria-label={t('common:actions.delete')}
-                          onClick={() => {
-                            setDeleteError(null)
-                            setDeletingTransaction(transaction)
-                          }}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
+      {transactions && view === 'calendar' && (
+        <CalendarView
+          month={month}
+          onMonthChange={changeMonth}
+          spending={spending}
+          today={today}
+          selectedDay={selectedDay}
+          onSelectDay={setSelectedDay}
+          dayContent={selectedDay && dayCard(selectedDay, ofMonth.filter((tx) => tx.date.startsWith(selectedDay)))}
+        />
       )}
 
-      <TransactionFormDialog
-        open={dialogOpen}
-        accounts={activeAccounts}
-        defaultAccountId={accountId || undefined}
-        onClose={() => setDialogOpen(false)}
+      {transactions && view === 'list' && (
+        <MovementsListView month={month} onMonthChange={changeMonth} transactions={ofMonth} lookups={lookups} renderDay={dayCard} />
+      )}
+
+      <TransactionActionsMenu
+        target={actionsFor}
+        onClose={() => setActionsFor(null)}
+        onEdit={setEditingTransaction}
+        onDelete={setDeletingTransaction}
       />
+
+      <TransactionFormDialog open={newOpen} accounts={activeAccounts} defaultAccountId={accountId || undefined} onClose={() => setNewOpen(false)} />
 
       <EditTransactionDialog transaction={editingTransaction} onClose={() => setEditingTransaction(null)} />
 
-      <ConfirmDialog
-        open={deletingTransaction !== null}
-        title={t('deleteDialog.title')}
-        description={t('deleteDialog.description', {
-          description: deletingTransaction?.description || deletingTransaction?.merchant || t(`types.${deletingTransaction?.type}`),
-        })}
-        error={deleteError}
-        loading={deleteMutation.isPending}
-        onCancel={() => setDeletingTransaction(null)}
-        onConfirm={() => deletingTransaction && deleteMutation.mutate(deletingTransaction.id)}
-      />
+      <DeleteTransactionDialog transaction={deletingTransaction} onClose={() => setDeletingTransaction(null)} />
     </Box>
   )
 }

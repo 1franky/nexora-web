@@ -28,3 +28,6 @@ dist-ssr
 
 # Métricas de crapper/dryer/mutator (ub-mode)
 .metrics/
+
+# Mutantes temporales de mutator (ub-mode)
+target/
