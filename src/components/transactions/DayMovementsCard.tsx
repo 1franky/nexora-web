@@ -13,6 +13,7 @@ import { rowText } from './rowText'
 import { formatDayLong, formatMoney } from '../dataviz/format'
 import { isSpending, sum } from '../dashboard/homeMetrics'
 import ScheduledBadge from '../scheduledCharges/ScheduledBadge'
+import SavingsGoalBadge from '../savingsGoals/SavingsGoalBadge'
 
 /** Nombres y moneda que la fila necesita y el movimiento solo trae como ids. */
 export interface MovementLookups {
@@ -53,7 +54,7 @@ function TransactionRow({ transaction, lookups, onAct }: TransactionRowProps) {
     <MovementRow
       icon={<CategoryIconTile id={transaction.categoryId ?? transaction.type} icon={movementIcon(transaction.type)} />}
       title={title}
-      badge={transaction.scheduledChargeId ? <ScheduledBadge /> : undefined}
+      badge={transaction.scheduledChargeId ? <ScheduledBadge /> : transaction.savingsGoalId ? <SavingsGoalBadge /> : undefined}
       subtitle={movementSubtitle({ date: transaction.date, method })}
       amount={`${incoming ? '+' : '-'}${amount}`}
       amountTone={incoming ? 'income' : 'default'}

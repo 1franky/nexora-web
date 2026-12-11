@@ -34,6 +34,11 @@ export interface Transaction {
   merchant: string | null
   /** Si lo generó un cargo programado (B14); sirve para mostrar el distintivo «Programado». */
   scheduledChargeId: string | null
+  /**
+   * Si es una aportación a una meta de ahorro (B16): distintivo «Meta». Borrarla
+   * desde Movimientos lo rechaza nexora-api con 400; se borra desde la meta.
+   */
+  savingsGoalId: string | null
   status: TransactionStatus
   createdAt: string
 }
