@@ -90,9 +90,11 @@ export default function RouletteCard({ goal, onContribute }: RouletteCardProps) 
               {error}
             </Alert>
           )}
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('detail.rouletteHint', { count: remaining })}
-          </Typography>
+          {active && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {t('detail.rouletteHint', { count: remaining })}
+            </Typography>
+          )}
           <Box aria-live="polite" sx={{ my: 1 }}>
             {spinning ? (
               <Typography variant="h6" component="p">
