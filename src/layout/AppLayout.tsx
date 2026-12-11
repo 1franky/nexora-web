@@ -21,6 +21,7 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import CreditCardIcon from '@mui/icons-material/CreditCard'
 import EventRepeatIcon from '@mui/icons-material/EventRepeat'
+import SavingsIcon from '@mui/icons-material/Savings'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import AssessmentIcon from '@mui/icons-material/Assessment'
 import CategoryIcon from '@mui/icons-material/Category'
@@ -52,6 +53,7 @@ const NAV_ITEMS: readonly NavDestination[] = [
   { to: '/reports', labelKey: 'nav.reports', icon: <AssessmentIcon />, inBottomBar: true },
   { to: '/accounts', labelKey: 'nav.accounts', icon: <AccountBalanceIcon /> },
   { to: '/scheduled-charges', labelKey: 'nav.scheduledCharges', icon: <EventRepeatIcon /> },
+  { to: '/savings-goals', labelKey: 'nav.savingsGoals', icon: <SavingsIcon /> },
   { to: '/invoices', labelKey: 'nav.invoices', icon: <ReceiptLongIcon /> },
   { to: '/categories', labelKey: 'nav.categories', icon: <CategoryIcon /> },
   { to: '/notifications', labelKey: 'nav.notifications', icon: <NotificationsIcon /> },
