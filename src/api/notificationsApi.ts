@@ -9,6 +9,9 @@ export type NotificationType =
   | 'UNUSUAL_EXPENSE'
   | 'SCHEDULED_CHARGE_POSTED'
   | 'SCHEDULED_CHARGE_FAILED'
+  | 'SAVINGS_CONTRIBUTION_DUE_SOON'
+  | 'SAVINGS_CONTRIBUTION_DUE'
+  | 'SAVINGS_GOAL_COMPLETED'
 
 export type NotificationStatus = 'UNREAD' | 'READ'
 
