@@ -11,6 +11,8 @@ import TransactionsPage from '../pages/TransactionsPage'
 import CreditCardsPage from '../pages/CreditCardsPage'
 import CreditCardDetailPage from '../pages/CreditCardDetailPage'
 import ScheduledChargesPage from '../pages/ScheduledChargesPage'
+import SavingsGoalsPage from '../pages/SavingsGoalsPage'
+import SavingsGoalDetailPage from '../pages/SavingsGoalDetailPage'
 import SatInvoicesPage from '../pages/SatInvoicesPage'
 import ReportsPage from '../pages/ReportsPage'
 import CategoriesPage from '../pages/CategoriesPage'
@@ -35,6 +37,8 @@ export const router = createBrowserRouter([
           { path: '/credit-cards', element: <CreditCardsPage /> },
           { path: '/credit-cards/:id', element: <CreditCardDetailPage /> },
           { path: '/scheduled-charges', element: <ScheduledChargesPage /> },
+          { path: '/savings-goals', element: <SavingsGoalsPage /> },
+          { path: '/savings-goals/:id', element: <SavingsGoalDetailPage /> },
           { path: '/invoices', element: <SatInvoicesPage /> },
           { path: '/reports', element: <ReportsPage /> },
           { path: '/categories', element: <CategoriesPage /> },

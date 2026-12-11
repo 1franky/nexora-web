@@ -1,0 +1,188 @@
+{
+  "title": "Metas de ahorro",
+  "subtitle": "Junta un monto en un plazo con aportaciones a tu cuenta de ahorro. Tú eliges cuándo y desde qué cuenta transfieres.",
+  "newGoal": "Nueva meta",
+  "newGoalShort": "Nueva",
+  "empty": "Todavía no tienes metas de ahorro.",
+  "emptyDescription": "Elige cuánto quieres juntar y en qué plazo, y te proponemos varios planes de aportación.",
+  "loadError": "No se pudieron cargar las metas de ahorro.",
+  "notFound": "No encontramos esta meta de ahorro.",
+  "back": "Volver a metas de ahorro",
+  "closedSection": "Cumplidas y canceladas",
+  "badge": "Meta",
+  "badgeHint": "Aportación a una meta de ahorro. Si quieres borrarla, hazlo desde la meta.",
+  "strategies": {
+    "FIXED": "Fijo",
+    "LADDER_UP": "Escalera ascendente",
+    "LADDER_DOWN": "Escalera descendente",
+    "LADDER_SHUFFLED": "Escalera sorpresa",
+    "BOARD": "Tablero",
+    "ROULETTE": "Ruleta"
+  },
+  "strategyDescriptions": {
+    "FIXED": "El mismo monto en cada aportación.",
+    "LADDER_UP": "Empiezas con poco y cada aportación sube un poco más.",
+    "LADDER_DOWN": "Empiezas fuerte y cada aportación es un poco menor.",
+    "LADDER_SHUFFLED": "Los montos de la escalera en un orden al azar.",
+    "BOARD": "Un tablero de casillas: en cada aportación eliges cuál tachar.",
+    "ROULETTE": "En cada aportación giras la ruleta y te toca un monto sorpresa."
+  },
+  "frequencies": {
+    "SEMIMONTHLY": "Quincenal",
+    "MONTHLY": "Mensual"
+  },
+  "frequencyLabel": {
+    "SEMIMONTHLY": "Cada quincena (días 15 y último del mes)",
+    "MONTHLY": "Cada día {{day}}"
+  },
+  "statuses": {
+    "ACTIVE": "Activa",
+    "COMPLETED": "Cumplida",
+    "CANCELLED": "Cancelada"
+  },
+  "periodStatuses": {
+    "PENDING": "Pendiente",
+    "OVERDUE": "Atrasado",
+    "PAID": "Pagado",
+    "COVERED": "Cubierto"
+  },
+  "periodStatusHints": {
+    "COVERED": "Ya no hace falta: lo cubrieron aportaciones de más."
+  },
+  "card": {
+    "progress": "{{contributed}} de {{target}}",
+    "next": "Siguiente aportación: {{date}}",
+    "nextOverdue": "Aportación atrasada del {{date}}",
+    "until": "Hasta el {{date}}"
+  },
+  "wizard": {
+    "title": "Nueva meta de ahorro",
+    "steps": {
+      "amount": "Monto y plazo",
+      "account": "Cuenta y frecuencia",
+      "plan": "Plan",
+      "confirm": "Confirmar"
+    },
+    "questionYear": "¿Cuánto quieres ahorrar en {{year}}?",
+    "question": "¿Cuánto quieres ahorrar?",
+    "targetAmount": "Meta",
+    "targetAmountHint": "En pesos enteros.",
+    "term": "Plazo",
+    "terms": {
+      "ANNUAL": "Anual",
+      "SEMESTER": "Semestral",
+      "CUSTOM": "Personalizado"
+    },
+    "year": "Año",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin",
+    "termRange": "Del {{start}} al {{end}}.",
+    "endBeforeStart": "La fecha de fin no puede ser anterior a la de inicio.",
+    "account": "Cuenta de ahorro destino",
+    "accountHint": "Todas las aportaciones caen en esta cuenta. No se puede cambiar después.",
+    "noSavingsAccounts": "Necesitas una cuenta de ahorro activa para recibir las aportaciones.",
+    "createAccountLink": "Crear una cuenta de ahorro",
+    "frequency": "Frecuencia",
+    "dayOfMonth": "Día del mes",
+    "dayOfMonthHint": "Si el mes no tiene ese día, la aportación cae en el último día del mes.",
+    "periodCount_one": "{{count}} aportación",
+    "periodCount_many": "{{count}} aportaciones",
+    "periodCount_other": "{{count}} aportaciones",
+    "ladderStep": "Incremento de las escaleras",
+    "ladderStepHint": "Cuánto cambia cada aportación respecto a la anterior. Máximo {{max}}.",
+    "ladderStepDisabled": "Con esta meta y plazo las escaleras no pueden variar: todas las aportaciones son casi iguales.",
+    "range": "De {{min}} a {{max}}",
+    "same": "{{amount}} cada vez",
+    "boardNote": "Los montos son las casillas, de menor a mayor.",
+    "rouletteNote": "Los montos se revelan al girar.",
+    "previewError": "No se pudo calcular la vista previa.",
+    "chartLabel": "Montos de las aportaciones de {{plan}}",
+    "name": "Nombre de la meta",
+    "defaultNameYear": "Ahorro {{year}}",
+    "defaultName": "Mi meta de ahorro",
+    "summary": "Vas a juntar {{amount}} en {{count}} aportaciones a {{account}}, del {{start}} al {{end}}.",
+    "summaryPlan": "Plan: {{plan}}.",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "create": "Crear meta"
+  },
+  "detail": {
+    "contributed": "Aportado",
+    "target": "Meta",
+    "remaining": "Falta",
+    "streak": "Racha",
+    "streakValue_one": "{{count}} a tiempo",
+    "streakValue_many": "{{count}} seguidas a tiempo",
+    "streakValue_other": "{{count}} seguidas a tiempo",
+    "streakHint": "Aportaciones seguidas pagadas a tiempo, hasta hoy.",
+    "paidCount": "{{paid}} de {{total}} aportaciones",
+    "account": "Cuenta: {{account}}",
+    "nextTitle": "Siguiente aportación",
+    "nextAmountUnknownBoard": "Elige una casilla del tablero",
+    "nextAmountUnknownRoulette": "Gira la ruleta para saber cuánto te toca",
+    "noNext": "No quedan aportaciones pendientes.",
+    "contribute": "Aportar",
+    "periods": "Aportaciones",
+    "periodNumber": "#{{number}}",
+    "surprise": "Sorpresa",
+    "toChoose": "Por elegir",
+    "paidOn": "Aportaste {{amount}} el {{date}}",
+    "deleteContribution": "Borrar aportación",
+    "edit": "Editar meta",
+    "cancelGoal": "Cancelar meta",
+    "completedBanner": "¡Meta cumplida! Juntaste {{amount}}.",
+    "cancelledBanner": "Esta meta está cancelada. Las transferencias que ya hiciste se conservan.",
+    "board": "Tablero",
+    "boardHint": "Cada casilla es una aportación. Al aportar eliges cuál tachar.",
+    "roulette": "Ruleta",
+    "rouletteHint_one": "Queda {{count}} monto por sortear.",
+    "rouletteHint_many": "Quedan {{count}} montos por sortear.",
+    "rouletteHint_other": "Quedan {{count}} montos por sortear.",
+    "spin": "Girar",
+    "spinning": "Girando…",
+    "spinResult": "Te tocó {{amount}}",
+    "periodSpun": "Aportación #{{number}} del {{date}}"
+  },
+  "contributeDialog": {
+    "title": "Aportar a «{{name}}»",
+    "period": "Aportación",
+    "periodOption": "#{{number}} · {{date}}",
+    "periodOverdue": "atrasada",
+    "fromAccount": "Cuenta de origen",
+    "toAccount": "Se transfiere a {{account}}.",
+    "noAccounts": "Necesitas otra cuenta activa de débito o ahorro en {{currency}} para aportar.",
+    "cell": "Casilla a tachar",
+    "cellRequired": "Elige una casilla del tablero.",
+    "amount": "Monto",
+    "suggested": "Te toca {{amount}}.",
+    "deltaMore": "Aportas {{delta}} de más: se descontará de las aportaciones pendientes.",
+    "deltaLess": "Aportas {{delta}} de menos: se sumará a las aportaciones pendientes.",
+    "date": "Fecha",
+    "mustSpin": "Primero gira la ruleta para saber cuánto te toca.",
+    "submit": "Aportar"
+  },
+  "editDialog": {
+    "title": "Editar meta",
+    "name": "Nombre",
+    "targetAmount": "Meta",
+    "targetHint": "La diferencia se reparte entre las aportaciones pendientes. La cuenta y el plan no cambian."
+  },
+  "cancelDialog": {
+    "title": "Cancelar meta",
+    "description": "¿Seguro que quieres cancelar «{{name}}»? Ya no recibirás recordatorios, pero las transferencias que ya hiciste se conservan.",
+    "confirm": "Cancelar meta"
+  },
+  "deleteContributionDialog": {
+    "title": "Borrar aportación",
+    "description": "Se borrará la aportación de {{amount}} del {{date}} y su transferencia. El periodo vuelve a quedar pendiente.",
+    "confirm": "Borrar"
+  },
+  "celebration": {
+    "title": "¡Meta cumplida!",
+    "description": "Juntaste {{amount}} para «{{name}}». ¡Felicidades!",
+    "close": "¡Genial!"
+  },
+  "notifications": {
+    "viewLink": "Ver metas de ahorro"
+  }
+}

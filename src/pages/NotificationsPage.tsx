@@ -18,6 +18,8 @@ import DoneAllIcon from '@mui/icons-material/DoneAll'
 import EventBusyIcon from '@mui/icons-material/EventBusy'
 import EventRepeatIcon from '@mui/icons-material/EventRepeat'
 import NotificationsIcon from '@mui/icons-material/Notifications'
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
+import SavingsIcon from '@mui/icons-material/Savings'
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked'
 import {
   listNotifications,
@@ -45,6 +47,8 @@ function iconFor(type: NotificationType) {
   if (type === 'INSTALLMENT_DUE') return <CalendarMonthIcon />
   if (type === 'SCHEDULED_CHARGE_POSTED') return <EventRepeatIcon />
   if (type === 'SCHEDULED_CHARGE_FAILED') return <EventBusyIcon />
+  if (type === 'SAVINGS_CONTRIBUTION_DUE' || type === 'SAVINGS_CONTRIBUTION_DUE_SOON') return <SavingsIcon />
+  if (type === 'SAVINGS_GOAL_COMPLETED') return <EmojiEventsIcon />
   if (type === 'PAYMENT_DUE' || type === 'PAYMENT_DUE_SOON' || type === 'PAYMENT_OVERDUE') return <CreditCardIcon />
   return <NotificationsIcon />
 }
@@ -138,6 +142,7 @@ function NotificationRow({
   const { t } = useTranslation('notifications')
   const isUnread = notification.status === 'UNREAD'
   const isScheduledCharge = notification.type === 'SCHEDULED_CHARGE_POSTED' || notification.type === 'SCHEDULED_CHARGE_FAILED'
+  const isSavingsGoal = notification.type.startsWith('SAVINGS_')
   // Un cargo que no se pudo registrar quedó pausado y requiere acción del usuario: se resalta como advertencia.
   const tone = !isUnread ? 'read' : notification.type === 'SCHEDULED_CHARGE_FAILED' ? 'warning' : 'unread'
 
@@ -174,6 +179,17 @@ function NotificationRow({
           {isScheduledCharge && (
             <Link component={RouterLink} to="/scheduled-charges" variant="caption" sx={{ fontWeight: 600 }}>
               {t('scheduledCharges:notifications.viewLink')}
+            </Link>
+          )}
+          {isSavingsGoal && (
+            <Link
+              component={RouterLink}
+              // SAVINGS_GOAL_COMPLETED apunta a la meta; los recordatorios, al periodo (sin ruta propia): a la lista.
+              to={notification.type === 'SAVINGS_GOAL_COMPLETED' && notification.relatedEntityId ? `/savings-goals/${notification.relatedEntityId}` : '/savings-goals'}
+              variant="caption"
+              sx={{ fontWeight: 600 }}
+            >
+              {t('savingsGoals:notifications.viewLink')}
             </Link>
           )}
         </Stack>
