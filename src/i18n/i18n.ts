@@ -13,6 +13,7 @@ import settings from './locales/es/settings.json'
 import categories from './locales/es/categories.json'
 import sat from './locales/es/sat.json'
 import scheduledCharges from './locales/es/scheduledCharges.json'
+import savingsGoals from './locales/es/savingsGoals.json'
 
 /**
  * Solo español por ahora (plan.md, sección 17.3), con namespaces por
@@ -24,7 +25,7 @@ void i18next
   .use(initReactI18next)
   .init({
     resources: {
-      es: { common, auth, dashboard, accounts, transactions, creditCards, reports, notifications, settings, categories, sat, scheduledCharges },
+      es: { common, auth, dashboard, accounts, transactions, creditCards, reports, notifications, settings, categories, sat, scheduledCharges, savingsGoals },
     },
     lng: 'es',
     fallbackLng: 'es',
@@ -41,6 +42,7 @@ void i18next
       'categories',
       'sat',
       'scheduledCharges',
+      'savingsGoals',
     ],
     defaultNS: 'common',
     interpolation: { escapeValue: false },
