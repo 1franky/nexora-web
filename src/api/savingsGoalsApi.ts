@@ -5,7 +5,7 @@ import type { AccountType } from './accountsApi'
 export type SavingsFrequency = 'SEMIMONTHLY' | 'MONTHLY'
 export type SavingsStrategy = 'FIXED' | 'LADDER_UP' | 'LADDER_DOWN' | 'LADDER_SHUFFLED' | 'BOARD' | 'ROULETTE'
 export type SavingsGoalStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
-/** COVERED = ya no hace falta: lo cubrieron aportaciones de más. */
+/** COVERED = ya no hace falta para llegar a la meta. */
 export type SavingsSlotStatus = 'PENDING' | 'PAID' | 'COVERED'
 
 /** Espejo de SavingsPlanPreviewRequest en nexora-api (B16, plan-metas-ahorro.md). */
@@ -59,7 +59,7 @@ export interface ContributionRequest {
   periodId: string
   /** DEBIT o SAVINGS activa, distinta de la cuenta de la meta y en la misma moneda. */
   fromAccountId: string
-  /** Por defecto, el monto que toca. Si difiere, la diferencia se reparte en lo pendiente. */
+  /** Por defecto, el monto que toca. Si es menor, lo que falta se reparte en lo pendiente; si es mayor, lo pendiente no cambia. */
   amount?: number
   /** Por defecto, hoy. */
   date?: string

@@ -47,7 +47,7 @@
     "COVERED": "Cubierto"
   },
   "periodStatusHints": {
-    "COVERED": "Ya no hace falta: lo cubrieron aportaciones de más."
+    "COVERED": "Ya no hace falta para llegar a tu meta."
   },
   "card": {
     "progress": "{{contributed}} de {{target}}",
@@ -155,7 +155,7 @@
     "cellRequired": "Elige una casilla del tablero.",
     "amount": "Monto",
     "suggested": "Te toca {{amount}}.",
-    "deltaMore": "Aportas {{delta}} de más: se descontará de las aportaciones pendientes.",
+    "deltaMore": "Aportas {{delta}} de más: es ahorro extra y las aportaciones pendientes no cambian.",
     "deltaLess": "Aportas {{delta}} de menos: se sumará a las aportaciones pendientes.",
     "date": "Fecha",
     "mustSpin": "Primero gira la ruleta para saber cuánto te toca.",
