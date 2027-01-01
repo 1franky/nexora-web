@@ -12,5 +12,22 @@
   "language": {
     "heading": "Idioma",
     "subtitle": "Por ahora la app solo está disponible en español; la arquitectura ya está preparada para agregar más idiomas más adelante."
+  },
+  "notifications": {
+    "heading": "Notificaciones",
+    "subtitle": "Elige qué avisos recibes fuera de la app. El correo es un solo resumen al día, por la mañana.",
+    "category": "Avisos",
+    "pushEnabled": "Teléfono",
+    "emailEnabled": "Correo",
+    "categories": {
+      "CARDS": "Tarjetas y meses",
+      "BUDGETS": "Presupuestos",
+      "SAVINGS_GOALS": "Metas de ahorro",
+      "SCHEDULED_CHARGES": "Cargos programados",
+      "SAT": "Facturas del SAT"
+    },
+    "noDevices": "Para recibir avisos en el teléfono, inicia sesión en la app de Android y permite las notificaciones.",
+    "loadError": "No se pudieron cargar tus preferencias de avisos.",
+    "saveError": "No se pudo guardar el cambio. Inténtalo de nuevo."
   }
 }

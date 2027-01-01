@@ -7,12 +7,14 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import NotificationsIcon from '@mui/icons-material/Notifications'
 import PaletteIcon from '@mui/icons-material/Palette'
 import PersonIcon from '@mui/icons-material/Person'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import TranslateIcon from '@mui/icons-material/Translate'
 import { useAuth } from '../auth/AuthContext'
 import { useThemeMode, type ThemeMode } from '../theme/ThemeModeContext'
+import NotificationPreferencesSection from '../components/notifications/NotificationPreferencesSection'
 import SatConnectionSection from '../components/sat/SatConnectionSection'
 import PageHeader from '../components/ui/PageHeader'
 import SegmentedControl from '../components/ui/SegmentedControl'
@@ -43,6 +45,10 @@ export default function SettingsPage() {
           <Box sx={{ maxWidth: 320 }}>
             <SegmentedControl<ThemeMode> options={themeOptions} value={mode} onChange={setMode} aria-label={t('appearance.heading')} />
           </Box>
+        </SectionCard>
+
+        <SectionCard icon={<NotificationsIcon />} title={t('notifications.heading')} subtitle={t('notifications.subtitle')}>
+          <NotificationPreferencesSection />
         </SectionCard>
 
         <SectionCard icon={<TranslateIcon />} title={t('language.heading')} subtitle={t('language.subtitle')}>
